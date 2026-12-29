@@ -80,7 +80,7 @@ priv fn film() -> bloodshot.Scene<Milo> fails { bloodshot.Error } {
         ear: g.add(bloodshot.Mesh3D.sphere(1.0, 1u64))
         pot: g.add(bloodshot.Mesh3D.cylinder(1.0, 1.0, 48u64, true))
         soil: g.add(bloodshot.Mesh3D.cylinder(1.0, 1.0, 48u64, true))
-        seed: g.add(bloodshot.Mesh3D.icosphere(1.0, 2u64))
+        seed: g.add(bloodshot.Mesh3D.icosphere(1.0, 2u32))
         stem: g.add(bloodshot.Mesh3D.cylinder(1.0, 1.0, 16u64, true))
         bloom: g.add(bloodshot.Mesh3D.icosphere(1.0, 2u64))
         floor: g.add(bloodshot.Mesh3D.cyclorama(30.0, 10.0, -8.0, 3.6, 12.0))
@@ -100,15 +100,15 @@ priv fn film() -> bloodshot.Scene<Milo> fails { bloodshot.Error } {
     }
 }
 
-pub fn run(args: Vec<str>) -> u8 needs {
+pub fn run() -> u8 needs {
     std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys.Clock,
     ui.WindowHost, bloodshot.Host, bloodshot.TextHost
 } fails { bloodshot.Error } {
-    bloodshot.run_scene_cli(film()?, move args)
+    bloodshot.run_cli(film()?)
 }
 
 pub fn main() -> u8 fails { bloodshot.Error } {
     provide { bloodshot.FilmHost } {
-        run(std.os.args())?
+        run()?
     }
 }
