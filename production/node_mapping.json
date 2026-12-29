@@ -1,0 +1,11 @@
+{
+  "note": "Replace IDs and input names using the API-format workflow export. These are placeholders, not guessed node IDs.",
+  "image_node_id": "REPLACE_LOAD_IMAGE_NODE_ID",
+  "image_input": "image",
+  "prompt_node_id": "REPLACE_POSITIVE_PROMPT_NODE_ID",
+  "prompt_input": "text",
+  "negative_node_id": null,
+  "negative_input": "text",
+  "save_node_id": "REPLACE_SAVE_VIDEO_NODE_ID",
+  "save_prefix_input": "filename_prefix"
+}
