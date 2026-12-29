@@ -1,0 +1,79 @@
+name: Cinematic Studio - upstream CPU feasibility test
+on:
+  push:
+    branches: [cinematic-studio-evaluation]
+    paths:
+      - '.github/workflows/cinematic-studio-evaluation.yml'
+      - 'CINEMATIC_STUDIO_EVALUATION.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  upstream-smoke-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Checkout Runner integration branch
+        uses: actions/checkout@v4
+      - name: Clone pinned MIT upstream
+        run: |
+          git clone --filter=blob:none https://github.com/kevin9327/OpenSourceHiggsfield.git upstream
+          git -C upstream checkout 9014e1e985a2bff0ee69e2ca0b27500d48ab17e8
+          git -C upstream rev-parse HEAD
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install CPU-only runtime
+        working-directory: upstream
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install comfy-sdk==0.5.0 comfy-api-proxy==0.1.6 fastapi uvicorn pydantic httpx aiohttp python-multipart numpy opencv-python-headless pillow imageio-ffmpeg PyYAML blake3
+      - name: Run upstream automated test suite
+        working-directory: upstream
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s tests -v
+      - name: Render a CPU fallback proof clip
+        working-directory: upstream
+        env:
+          PYTHONPATH: .
+        run: |
+          python - <<'PY'
+          import asyncio, json
+          from pathlib import Path
+          from backend.comfy_engine import engine, OUTPUTS_DIR
+          result = asyncio.run(engine.run_cinematic_studio({
+              "prompt": "A tiny woodland fox discovers a glowing flower in a moonlit forest",
+              "mode": "video",
+              "light_preset": "blue_hour",
+              "film_stock": "vision3_250d",
+              "color_grade": "teal_and_orange"
+          }))
+          print(json.dumps({k: result.get(k) for k in ("status","media_type","image_url","video_url","trajectory_verification")}, indent=2))
+          assert result["status"] == "completed"
+          assert result["video_url"], "CPU fallback did not return a video"
+          video = OUTPUTS_DIR / Path(result["video_url"]).name
+          assert video.exists() and video.stat().st_size > 10000, "Output MP4 missing or too small"
+          print(f"CPU_FALLBACK_MP4={video} SIZE={video.stat().st_size}")
+          PY
+          mkdir -p ../evaluation-output
+          cp upstream-does-not-exist ../evaluation-output/placeholder 2>/dev/null || true
+      - name: Collect preview and generated outputs
+        if: always()
+        working-directory: upstream
+        run: |
+          mkdir -p ../evaluation-output
+          cp -n public/outputs/*.mp4 ../evaluation-output/ 2>/dev/null || true
+          cp -n public/outputs/*.png ../evaluation-output/ 2>/dev/null || true
+          ls -lh ../evaluation-output || true
+      - name: Upload CPU feasibility outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Cinematic-Studio-CPU-Feasibility
+          path: evaluation-output/
+          if-no-files-found: warn
+          retention-days: 7
