@@ -1,0 +1,98 @@
+/// Milo's little surprise. A simple code-built 3D character discovers a golden star.
+namespace bloodshot.milo
+
+priv fn v(x: f32, y: f32, z: f32) -> bloodshot.V3 { bloodshot.v3(x, y, z) }
+
+priv fn camera() -> bloodshot.Camera3D {
+    let eye = v(3.0, 2.45, 6.6)
+    let aim = v(0.0, 0.95, 0.0)
+    let forward = aim.sub(eye).unit()
+    let focus = v(0.0, 1.05, 0.0).sub(eye).dot(forward)
+    bloodshot.Camera3D.photograph(eye, aim, focus, 0.36, 0.52, 0.0)
+}
+
+@derive(Copy)
+pub struct Milo {
+    priv body: bloodshot.MeshId
+    priv head: bloodshot.MeshId
+    priv ear: bloodshot.MeshId
+    priv gift: bloodshot.MeshId
+    priv lid: bloodshot.MeshId
+    priv star: bloodshot.MeshId
+    priv floor: bloodshot.MeshId
+    priv card: bloodshot.MeshId
+}
+
+priv fn expose(r: Milo, mut s: bloodshot.Scene3D, cam: bloodshot.Camera3D) {
+    s.begin_shutter(cam, cam, bloodshot.Trace3D {
+        spp: 12u32, bounces: 4u32, sample_key: .Some(51u64)
+        denoise_passes: 2u32, coverage_filter: 0.62
+        environment: v(0.12, 0.16, 0.23), exposure: 1.25
+    })
+    let skin = bloodshot.Material3D { albedo: v(0.72, 0.43, 0.27), roughness: 0.58 }
+    let shirt = bloodshot.Material3D { albedo: v(0.055, 0.12, 0.24), roughness: 0.72 }
+    let pink = bloodshot.Material3D { albedo: v(0.82, 0.12, 0.30), roughness: 0.38 }
+    let gold = bloodshot.Material3D { albedo: v(0.95, 0.55, 0.055), metallic: 0.72, roughness: 0.18 }
+    let dark = bloodshot.Material3D { albedo: v(0.025, 0.035, 0.055), roughness: 0.8 }
+
+    s.instance(r.body, bloodshot.Transform3D.at(v(-0.85, 0.78, 0.0)).scaled(0.43, 0.62, 0.32), shirt)
+    s.instance(r.head, bloodshot.Transform3D.at(v(-0.85, 1.62, 0.0)).scaled(0.38, 0.42, 0.35), skin)
+    s.instance(r.ear, bloodshot.Transform3D.at(v(-1.18, 1.68, 0.0)).scaled(0.12, 0.16, 0.12), skin)
+    s.instance(r.ear, bloodshot.Transform3D.at(v(-0.52, 1.68, 0.0)).scaled(0.12, 0.16, 0.12), skin)
+    s.instance(r.gift, bloodshot.Transform3D.at(v(0.72, 0.30, 0.0)).scaled(0.68, 0.30, 0.56), pink)
+    s.instance(r.lid, bloodshot.Transform3D.at(v(0.72, 0.64, 0.0)).scaled(0.73, 0.10, 0.61), gold)
+    let star_y = 1.18
+    s.instance(r.star, bloodshot.Transform3D.at(v(0.72, star_y, 0.0)).scaled(0.23, 0.23, 0.23), gold)
+    s.instance(r.floor, bloodshot.Transform3D {}, dark)
+    let up = v(0.0, 1.0, 0.0)
+    s.area_light(r.card, v(-3.0, 4.0, 3.2), v(0.0, 0.8, 0.0), up, 3.2, 3.0, v(115.0, 130.0, 160.0))
+    s.area_light(r.card, v(2.8, 3.0, -2.0), v(0.0, 0.8, 0.0), up, 2.0, 2.8, v(120.0, 92.0, 58.0))
+}
+
+impl bloodshot.Painter for Milo {
+    fn draw(r: Milo, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut view: ui.View<bloodshot.PreviewMsg>) {
+        view.stack("Milo discovers a star", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut _view =>
+            let cam = camera()
+            expose(r, mut stage.scene3d, cam)
+            stage.set_cinema_grade(bloodshot.gpu.CinemaGrade {
+                log_contrast: 1.04, bloom_threshold: 1.25, bloom_intensity: 0.08
+                bloom_radius_px: 22.0, vignette: 0.12
+            })
+        }
+    }
+}
+
+priv fn film() -> bloodshot.Scene<Milo> fails { bloodshot.Error } {
+    let g = bloodshot.Geometry3D {}
+    let rig = Milo {
+        body: g.add(bloodshot.Mesh3D.sphere(1.0, 2u32))
+        head: g.add(bloodshot.Mesh3D.sphere(1.0, 2u32))
+        ear: g.add(bloodshot.Mesh3D.sphere(1.0, 1u32))
+        gift: g.add(bloodshot.Mesh3D.cylinder(1.0, 1.0, 48u32, true))
+        lid: g.add(bloodshot.Mesh3D.cylinder(1.0, 1.0, 48u32, true))
+        star: g.add(bloodshot.Mesh3D.icosphere(1.0, 2u32))
+        floor: g.add(bloodshot.Mesh3D.cyclorama(30.0, 10.0, -8.0, 3.6, 12.0))
+        card: g.add(bloodshot.Mesh3D.panel())
+    }
+    let seq = bloodshot.Seq.new()
+    let _ = seq.beat("Milo finds a star")
+    seq.seek(bloodshot.ms(2000))
+    bloodshot.Scene<Milo> {
+        title: "Milo's Little Surprise", duration_ns: bloodshot.ms(2000)
+        rig: move rig, geometry: move g, spec: bloodshot.CanvasSpec.hd1080p60()
+        tl: seq.compile_timeline()?, audio: []
+    }
+}
+
+pub fn run(args: Vec<str>) -> u8 needs {
+    std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys.Clock,
+    ui.WindowHost, bloodshot.Host, bloodshot.TextHost
+} {
+    bloodshot.run_scene_cli(film()?, args)
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        run(std.os.args())
+    }
+}
