@@ -1,0 +1,89 @@
+name: Papercut documentary skill smoke test
+
+on:
+  push:
+    branches: [papercut-documentary-smoke-test]
+    paths:
+      - ".github/workflows/papercut-documentary-test.yml"
+      - "production/papercut/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: papercut-documentary-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout Runner
+        uses: actions/checkout@v4
+
+      - name: Set up Python and Node
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: production/papercut/package-lock.json
+
+      - name: Install system tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg libgl1 libglib2.0-0 libsm6 libxext6 libxrender1
+          ffmpeg -version | head -n 2
+          node --version
+          python --version
+
+      - name: Clone pinned Papercut skill
+        run: |
+          git clone https://github.com/basharmokdad/papercut.git papercut-skill
+          cd papercut-skill
+          git checkout ac20396e978657781d82e7fa094d2b6ad865810c
+          echo "Papercut revision: $(git rev-parse HEAD)"
+
+      - name: Install Papercut CPU dependencies and local assets
+        working-directory: papercut-skill
+        run: |
+          bash setup.sh
+          .venv/bin/python -m pip check
+          npx --yes playwright install --with-deps chromium
+
+      - name: Build story, voice, cut-outs and animation
+        working-directory: papercut-skill
+        env:
+          HF_HOME: ${{ runner.temp }}/huggingface
+          OMP_NUM_THREADS: "2"
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/production/papercut/output"
+          cp "$GITHUB_WORKSPACE/production/papercut/story.json" ./story.json
+          .venv/bin/python engine/papercut.py make story.json --render
+          .venv/bin/python engine/papercut.py sheet story.json
+
+      - name: Verify MP4 and collect preview frames
+        working-directory: papercut-skill
+        run: |
+          set -euo pipefail
+          test -s first-computer-bug.mp4
+          ffprobe -v error -show_entries format=duration:stream=codec_name,width,height,r_frame_rate -of json first-computer-bug.mp4 | tee render-metadata.json
+          mkdir -p "$GITHUB_WORKSPACE/production/papercut/output/snaps"
+          cp first-computer-bug.mp4 "$GITHUB_WORKSPACE/production/papercut/output/"
+          cp pieces.jpg "$GITHUB_WORKSPACE/production/papercut/output/" || true
+          cp render-metadata.json "$GITHUB_WORKSPACE/production/papercut/output/"
+          cp -r snaps "$GITHUB_WORKSPACE/production/papercut/output/" || true
+          ffmpeg -y -i first-computer-bug.mp4 -vf "fps=1/4,scale=360:-1,tile=3x4" -frames:v 1 "$GITHUB_WORKSPACE/production/papercut/output/contact-sheet.jpg"
+
+      - name: Upload documentary preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: Papercut-Documentary-Preview
+          path: production/papercut/output/
+          if-no-files-found: error
+          retention-days: 14
