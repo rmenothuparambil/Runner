@@ -1,0 +1,58 @@
+name: SORYNTH - Milo Three Minute Story
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v4
+      - name: Install Blender, FFmpeg and speech tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender ffmpeg espeak-ng libegl1 libgl1 libglx0 libx11-6 libxrender1 libxfixes3 libxi6 libxkbcommon0 libsm6
+          python3 -m pip install --user --break-system-packages edge-tts
+          blender --version
+      - name: Render 3D animation
+        run: |
+          mkdir -p output
+          blender --background --python scene/milo_good_manners.py
+          test -f output/frame_0001.png
+          test -f output/frame_2160.png
+          test -f output/garden_music.wav
+      - name: Generate narration
+        run: |
+          cat > output/story.txt <<'EOF'
+          In a sunny forest lived Milo, a little monkey with a very big heart. Every morning, Milo raced through the trees, waving hello to everyone.
+          One day, Milo found Luna the rabbit trying to carry a basket of berries. The basket was much too heavy. Milo almost ran past, but then he stopped. May I help you, Luna? he asked. Luna smiled. Yes, please! Together they lifted the basket. Thank you, Milo! said Luna. You are welcome! replied Milo.
+          Near the pond, Toby the turtle was looking sad. Some berries had rolled into the grass, and he could not reach them. Milo gathered the berries and placed them gently beside Toby. Toby smiled. That was very kind. Milo remembered that helping a friend can make an ordinary day wonderful.
+          Soon, the friends sat beneath a shady tree. Milo wanted the biggest berry for himself. He paused, looked at his friends, and shared the berries equally. Luna said, Sharing makes everything sweeter. Milo grinned. And saying please and thank you makes hearts feel warm.
+          A little bird landed nearby and chirped. Milo listened without interrupting. When the bird finished, Milo said, That was a lovely song. The bird chirped happily and sang again. Milo discovered that good manners also mean listening carefully and letting others have a turn.
+          As the golden sun began to set, the friends walked home together. Milo waved goodbye, said thank you for a beautiful day, and promised to help again tomorrow. He had learned a little magic: kind words, patient listening, sharing, and helping can turn strangers into friends.
+          And from that day on, whenever someone in the forest needed a hand, Milo was there with a smile. Because the best adventure is the one where everyone feels cared for. The end.
+          EOF
+          edge-tts --voice en-US-AnaNeural --rate=-8% --text-file output/story.txt --write-media output/narration.mp3 || espeak-ng -v en-us+f3 -s 145 -f output/story.txt -w output/narration.wav
+      - name: Assemble final MP4 and preview
+        run: |
+          if [ -f output/narration.mp3 ]; then
+            ffmpeg -y -stream_loop -1 -i output/garden_music.wav -i output/narration.mp3 -filter_complex "[0:a]volume=0.22[m];[1:a]volume=1.0[v];[m][v]amix=inputs=2:duration=first:dropout_transition=2[a]" -map "[a]" -t 180 output/final_audio.m4a
+          else
+            ffmpeg -y -stream_loop -1 -i output/garden_music.wav -i output/narration.wav -filter_complex "[0:a]volume=0.22[m];[1:a]volume=1.0[v];[m][v]amix=inputs=2:duration=first:dropout_transition=2[a]" -map "[a]" -t 180 output/final_audio.m4a
+          fi
+          ffmpeg -y -framerate 12 -start_number 1 -i output/frame_%04d.png -i output/final_audio.m4a -t 180 -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart output/Milo_and_the_Magic_of_Good_Manners.mp4
+          ffmpeg -y -ss 35 -i output/Milo_and_the_Magic_of_Good_Manners.mp4 -frames:v 1 -q:v 2 output/preview.jpg
+          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 output/Milo_and_the_Magic_of_Good_Manners.mp4
+      - name: Upload finished story
+        uses: actions/upload-artifact@v4
+        with:
+          name: SORYNTH-Milo-3-Minute-Story
+          path: |
+            output/Milo_and_the_Magic_of_Good_Manners.mp4
+            output/preview.jpg
+            output/final_audio.m4a
+            output/story.txt
+          if-no-files-found: error
+          retention-days: 14
