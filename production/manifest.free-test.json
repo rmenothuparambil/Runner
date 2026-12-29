@@ -1,0 +1,11 @@
+{
+  "project": "Milo - Free GPU proof of concept",
+  "shots": [
+    {
+      "id": "milo_zerogpu_test_001",
+      "title": "Milo explores an enchanted forest",
+      "prompt": "A premium feature-quality 3D animated family film shot. A cute baby golden-brown monkey named Milo with large expressive hazel eyes, a soft cream muzzle and a small teal scarf walks through a magical lush forest at sunrise. Detailed groomed fur, expressive face, beautiful cinematic global illumination, rich foliage, volumetric sunbeams, shallow depth of field, polished animated feature-film look. The camera makes a smooth low-angle tracking move beside Milo as he looks up in wonder. Keep one character, stable anatomy, natural fluid movement, no cuts, no text, no logos. Gentle birdsong, rustling leaves and soft forest ambience.",
+      "negative_prompt": "flicker, morphing, duplicate character, changing scarf, extra limbs, distorted face, low resolution, text, watermark"
+    }
+  ]
+}
