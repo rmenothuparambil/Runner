@@ -1,0 +1,116 @@
+name: Bloodshot - Milo extended 3D story
+
+on:
+  push:
+    branches: [bloodshot-milo-extended-film-test]
+    paths:
+      - ".github/workflows/bloodshot-extended-film-test.yml"
+      - "production/bloodshot/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bloodshot-extended-film-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout Runner
+        uses: actions/checkout@v4
+
+      - name: Clone pinned Bloodshot engine
+        run: |
+          git clone https://github.com/anomalyco/bloodshot.git bloodshot-engine
+          cd bloodshot-engine
+          git checkout a15d4dbf1c6e26d705973619e7c5dc6416691606
+          echo "Bloodshot revision: $(git rev-parse HEAD)"
+
+      - name: Install Linux build dependencies
+        timeout-minutes: 10
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            clang-20 zlib1g-dev rsync unzip curl xz-utils \
+            libfribidi-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev \
+            libpng-dev libcairo2-dev libexif-dev libglu1-mesa-dev libicu-dev \
+            libmagickwand-6.q16-dev pkg-config libvulkan1 mesa-vulkan-drivers \
+            vulkan-tools libxkbcommon-dev libwayland-dev libx11-xcb-dev \
+            libxcb1-dev libxcb-randr0-dev libxcb-shape0-dev libxcb-xfixes0-dev \
+            libxcb-xkb-dev libxkbcommon-x11-dev libgl1-mesa-dev libegl1-mesa-dev
+
+      - name: Install pinned Blood toolchain and packages
+        working-directory: bloodshot-engine
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          bash scripts/install-toolchain.sh
+          tc_dir="$GITHUB_WORKSPACE/bloodshot-engine/.toolchain/blood-0.0.23-f3fc22cb0"
+          test -x "$tc_dir/bin/blood"
+          test -d pkg/ui/linux
+          cache_dir="$RUNNER_TEMP/blood-cache"
+          mkdir -m 700 -p "$cache_dir"
+          echo "BLOOD_BIN=$tc_dir/bin/blood" >> "$GITHUB_ENV"
+          echo "BLOOD_STD_STORE=$tc_dir/bin/std-store" >> "$GITHUB_ENV"
+          echo "BLOOD_CACHE_DIR=$cache_dir" >> "$GITHUB_ENV"
+          echo "CC=clang-20" >> "$GITHUB_ENV"
+
+      - name: Download pinned wgpu-native and FFmpeg 8.1.3
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/wgpu.zip" \
+            https://github.com/gfx-rs/wgpu-native/releases/download/v29.0.1.1/wgpu-linux-x86_64-release.zip
+          unzip -q "$RUNNER_TEMP/wgpu.zip" 'include/webgpu/*' 'lib/*' -d "$RUNNER_TEMP/wgpu"
+          mkdir -p "$RUNNER_TEMP/ffmpeg"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/ffmpeg.tar.xz" \
+            https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-11-30-12-45/ffmpeg-n8.1.3-1018-g945159fc5b-linux64-gpl-shared-8.1.tar.xz
+          printf '%s  %s\n' e74164b65c9ea1487ace76af2c1ff7b3b1476bd4d62bd584b0fd986e0a8f3222 "$RUNNER_TEMP/ffmpeg.tar.xz" | sha256sum -c -
+          tar -xJf "$RUNNER_TEMP/ffmpeg.tar.xz" -C "$RUNNER_TEMP/ffmpeg" --strip-components=1 \
+            --wildcards '*/include/*' '*/lib/*.so*' '*/bin/ffmpeg' '*/bin/ffprobe'
+          sudo cp -a "$RUNNER_TEMP/ffmpeg/include/." /usr/local/include/
+          sudo cp -a "$RUNNER_TEMP/ffmpeg"/lib/lib*.so* /usr/local/lib/
+          sudo cp -a "$RUNNER_TEMP/wgpu/include/." /usr/local/include/
+          sudo cp -a "$RUNNER_TEMP/wgpu"/lib/libwgpu_native.* /usr/local/lib/
+          sudo ldconfig
+          echo "$RUNNER_TEMP/ffmpeg/bin" >> "$GITHUB_PATH"
+          echo "LD_LIBRARY_PATH=$RUNNER_TEMP/ffmpeg/lib" >> "$GITHUB_ENV"
+
+      - name: Compile and lint the expanded Milo film
+        working-directory: bloodshot-engine
+        env:
+          BLOODSHOT_SPP: "4"
+          BLOODSHOT_TRACE: "cpu"
+        run: |
+          set -euo pipefail
+          mkdir -p assets target
+          cp "$GITHUB_WORKSPACE/production/bloodshot/milo.blood" src/examples/flagship/milo.blood
+          "$BLOOD_BIN" load .
+          "$BLOOD_BIN" check .
+          ./scripts/bloodshot build milo
+          ./target/milo --lint --json
+
+      - name: Render eight-second Milo story
+        working-directory: bloodshot-engine
+        env:
+          BLOODSHOT_SPP: "4"
+          BLOODSHOT_TRACE: "cpu"
+        run: |
+          set -euo pipefail
+          mkdir -p target/bloodshot-extended
+          ./target/milo --render target/bloodshot-extended/Bloodshot_Milo_Moonlight_Garden_8s.mp4 --size 960x540 --scale 1
+          test -s target/bloodshot-extended/Bloodshot_Milo_Moonlight_Garden_8s.mp4
+          ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,r_frame_rate -of json target/bloodshot-extended/Bloodshot_Milo_Moonlight_Garden_8s.mp4 | tee target/bloodshot-extended/metadata.json
+          ffmpeg -y -i target/bloodshot-extended/Bloodshot_Milo_Moonlight_Garden_8s.mp4 -vf "fps=1,scale=480:-1,tile=4x2" -frames:v 1 target/bloodshot-extended/contact-sheet.jpg
+
+      - name: Upload extended Milo film and preview sheet
+        uses: actions/upload-artifact@v4
+        with:
+          name: Bloodshot-Milo-Moonlight-Garden-8s
+          path: bloodshot-engine/target/bloodshot-extended/
+          if-no-files-found: error
+          retention-days: 14
