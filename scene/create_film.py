@@ -45,7 +45,7 @@ for i in range(46):
  o=uv('Smooth river stone',(x,y,-.06),(random.uniform(.12,.32),random.uniform(.12,.25),random.uniform(.07,.16)),mat('Stone '+str(i),(.22+random.random()*.12,.25+random.random()*.12,.22)))
 # trees in layers
 for i in range(44):
- x=random.uniform(-12,12); y=random.choice([random.uniform(3,10),random.uniform(-8,-4)])
+ x=random.uniform(-12,12); y=random.uniform(4,11)
  h=random.uniform(3.2,6.5); rad=random.uniform(.16,.3)
  cylinder('Forest tree trunk',(x,y,h/2-.2),rad,h,bark,10)
  for j in range(3):
