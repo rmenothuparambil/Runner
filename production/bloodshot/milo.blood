@@ -82,7 +82,7 @@ priv fn film() -> bloodshot.Scene<Milo> fails { bloodshot.Error } {
         soil: g.add(bloodshot.Mesh3D.cylinder(1.0, 1.0, 48u64, true))
         seed: g.add(bloodshot.Mesh3D.icosphere(1.0, 2u32))
         stem: g.add(bloodshot.Mesh3D.cylinder(1.0, 1.0, 16u64, true))
-        bloom: g.add(bloodshot.Mesh3D.icosphere(1.0, 2u64))
+        bloom: g.add(bloodshot.Mesh3D.icosphere(1.0, 2u32))
         floor: g.add(bloodshot.Mesh3D.cyclorama(30.0, 10.0, -8.0, 3.6, 12.0))
         card: g.add(bloodshot.Mesh3D.panel())
     }
