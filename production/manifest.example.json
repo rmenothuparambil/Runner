@@ -1,0 +1,22 @@
+{
+  "project": "Milo and the Forest of Kindness",
+  "format": "16:9",
+  "shots": [
+    {
+      "id": "shot_001",
+      "title": "Milo discovers the forest",
+      "image": "assets/milo/shot_001.png",
+      "prompt": "A polished high-end 3D animated family film. Milo, the same small golden-brown baby monkey with large expressive hazel eyes, a cream muzzle, and a tiny teal scarf, looks around a lush enchanted forest. Leaves sway gently, soft sunbeams pass through the canopy, cinematic dolly-in, natural character motion, expressive face, detailed fur, rich global illumination, stable anatomy, no text, no logos.",
+      "negative_prompt": "flicker, morphing, extra limbs, changing character design, distorted face, subtitles, watermark",
+      "duration_seconds": 5
+    },
+    {
+      "id": "shot_002",
+      "title": "Milo helps a little bird",
+      "image": "assets/milo/shot_002.png",
+      "prompt": "The same Milo character from the reference image gently helps a tiny blue bird return a fallen twig to its nest. Warm emotional expression, subtle hand and head movement, slow camera pan, lush detailed 3D animated feature-film environment, consistent character design and lighting, no text.",
+      "negative_prompt": "character drift, flicker, malformed hands, extra limbs, text, watermark",
+      "duration_seconds": 5
+    }
+  ]
+}
