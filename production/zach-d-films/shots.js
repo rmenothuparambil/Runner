@@ -1,72 +1,63 @@
 import * as THREE from 'three';
 import { makeHuman } from './human.js';
-import { cam, place, range, smooth, easeInOut, lerp } from './anim.js';
+import { cam, place, range, smooth, easeInOut } from './anim.js';
 
 export const DURATION = 6.0;
 export const CAPTIONS = [
-  [0.15, 'MILO FINDS A STAR'],
-  [2.05, 'A LITTLE SURPRISE'],
-  [4.05, 'SHARE A SMILE', 5.8],
+  [0.15, 'MILO AND THE MOON SEED'],
+  [2.05, 'A LITTLE MAGIC GROWS'],
+  [4.05, 'A GARDEN OF LIGHT', 5.8],
 ];
 export const FADES = [];
 
 function buildMiloScene({ makeStage }) {
-  const scene = makeStage({ shadowSize: 3.2, sunDir: [-3, 6, 4], sun: 2.5 });
-
-  // A friendly stylised 3D character built with the Zach D Films character rig.
+  const scene = makeStage({ shadowSize: 3.2, sunDir: [-3, 6, 4], sun: 2.0 });
   const milo = makeHuman('archer');
   milo.root.position.set(-0.18, 0, 0);
   milo.root.rotation.y = -0.12;
   milo.root.scale.setScalar(1.08);
   scene.add(milo.root);
 
-  // A small colourful present with a hinged-looking lid.
-  const boxMat = new THREE.MeshStandardMaterial({ color: 0xf05a73, roughness: 0.42, metalness: 0.02 });
-  const lidMat = new THREE.MeshStandardMaterial({ color: 0xffc857, roughness: 0.38 });
-  const ribbonMat = new THREE.MeshStandardMaterial({ color: 0x4fd1c5, roughness: 0.35 });
-  const gift = new THREE.Group();
-  gift.position.set(0.68, 0, 0.12);
-  const base = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.42, 0.42), boxMat);
-  base.position.y = 0.22;
-  base.castShadow = base.receiveShadow = true;
-  gift.add(base);
-  const lidPivot = new THREE.Group();
-  lidPivot.position.set(0, 0.43, -0.21);
-  gift.add(lidPivot);
-  const lid = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.09, 0.46), lidMat);
-  lid.position.set(0, 0.045, 0.21);
-  lid.castShadow = true;
-  lidPivot.add(lid);
-  const band = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.43, 0.435), ribbonMat);
-  band.position.set(0, 0.22, 0);
-  gift.add(band);
-  const bow1 = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.025, 8, 20, Math.PI), ribbonMat);
-  bow1.position.set(-0.06, 0.52, 0.12); bow1.rotation.z = 0.35; gift.add(bow1);
-  const bow2 = bow1.clone(); bow2.position.x = 0.06; bow2.rotation.z = Math.PI - 0.35; gift.add(bow2);
-  scene.add(gift);
+  const pot = new THREE.Group();
+  pot.position.set(0.68, 0, 0.12);
+  const clay = new THREE.MeshStandardMaterial({ color: 0xb95f43, roughness: 0.62 });
+  const soil = new THREE.MeshStandardMaterial({ color: 0x38271d, roughness: 0.95 });
+  const green = new THREE.MeshStandardMaterial({ color: 0x2c9b61, roughness: 0.48 });
+  const petalMat = new THREE.MeshStandardMaterial({ color: 0x9b69e8, roughness: 0.32, emissive: 0x32105c, emissiveIntensity: 0.18 });
+  const gold = new THREE.MeshStandardMaterial({ color: 0xffd64a, emissive: 0xffa900, emissiveIntensity: 0.75, roughness: 0.22 });
+  const potBody = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.29, 0.42, 40), clay);
+  potBody.position.y = 0.22; potBody.castShadow = potBody.receiveShadow = true; pot.add(potBody);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.235, 0.035, 10, 40), clay);
+  rim.rotation.x = Math.PI / 2; rim.position.y = 0.43; pot.add(rim);
+  const dirt = new THREE.Mesh(new THREE.CylinderGeometry(0.215, 0.215, 0.025, 36), soil);
+  dirt.position.y = 0.43; pot.add(dirt);
+  scene.add(pot);
 
-  // A glowing golden star rises from the present.
-  const starShape = new THREE.Shape();
-  for (let i = 0; i < 10; i++) {
-    const a = Math.PI / 2 + i * Math.PI / 5;
-    const r = i % 2 === 0 ? 0.19 : 0.085;
-    const x = Math.cos(a) * r, y = Math.sin(a) * r;
-    if (i === 0) starShape.moveTo(x, y); else starShape.lineTo(x, y);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.04, 1, 16), green);
+  stem.position.set(0.68, 0.55, 0.12); stem.scale.y = 0.01; stem.castShadow = true; scene.add(stem);
+  const leaves = [];
+  for (const side of [-1, 1]) {
+    const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 12), green);
+    leaf.scale.set(1.5, 0.38, 0.55); leaf.position.set(0.68 + side * 0.11, 0.72, 0.12); leaf.rotation.z = side * -0.45; scene.add(leaf); leaves.push(leaf);
   }
-  starShape.closePath();
-  const starGeo = new THREE.ExtrudeGeometry(starShape, { depth: 0.055, bevelEnabled: true, bevelSegments: 3, steps: 1, bevelSize: 0.018, bevelThickness: 0.018 });
-  const starMat = new THREE.MeshStandardMaterial({ color: 0xffd83d, emissive: 0xffa900, emissiveIntensity: 0.65, roughness: 0.28, metalness: 0.12 });
-  const star = new THREE.Mesh(starGeo, starMat);
-  star.castShadow = true;
-  scene.add(star);
-  const glow = new THREE.PointLight(0xffd36a, 0, 2.2);
-  glow.position.set(0.65, 1.0, 0.45); scene.add(glow);
+  const bloom = new THREE.Group();
+  for (let i = 0; i < 7; i++) {
+    const petal = new THREE.Mesh(new THREE.SphereGeometry(0.12, 18, 14), petalMat);
+    petal.scale.set(0.72, 1.35, 0.48);
+    const a = i * Math.PI * 2 / 7;
+    petal.position.set(Math.cos(a) * 0.11, Math.sin(a) * 0.11, 0);
+    petal.rotation.z = -a;
+    bloom.add(petal);
+  }
+  const centre = new THREE.Mesh(new THREE.SphereGeometry(0.105, 20, 16), gold);
+  bloom.add(centre); bloom.position.set(0.68, 1.58, 0.12); bloom.scale.setScalar(0.001); scene.add(bloom);
+  const glow = new THREE.PointLight(0xffd36a, 0, 2.5); glow.position.set(0.68, 1.55, 0.35); scene.add(glow);
 
-  // Small floating sparkles around the surprise.
-  const sparkMat = new THREE.MeshBasicMaterial({ color: 0xfff1a6 });
+  const seed = new THREE.Mesh(new THREE.IcosahedronGeometry(0.10, 1), gold);
+  seed.position.set(0.68, 0.62, 0.12); scene.add(seed);
   const sparkles = [];
-  for (let i = 0; i < 9; i++) {
-    const m = new THREE.Mesh(new THREE.SphereGeometry(0.018 + (i % 3) * 0.006, 12, 8), sparkMat);
+  for (let i = 0; i < 12; i++) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.018 + (i % 3) * 0.006, 12, 8), new THREE.MeshBasicMaterial({ color: 0xfff1a6 }));
     scene.add(m); sparkles.push(m);
   }
 
@@ -74,47 +65,38 @@ function buildMiloScene({ makeStage }) {
   return {
     scene, camera,
     update(t) {
-      const reveal = smooth(range(t, 0.7, 1.45));
-      const rise = smooth(range(t, 1.05, 2.25));
-      const wave = smooth(range(t, 2.35, 3.1));
-      const smile = smooth(range(t, 3.0, 4.1));
-      lidPivot.rotation.x = -0.08 - reveal * 1.02;
-      star.position.set(0.68, 0.53 + rise * 0.62 + Math.sin(t * 4.2) * 0.025, 0.37);
-      star.rotation.set(0.05, t * 0.65, 0.08 + Math.sin(t * 2.5) * 0.08);
-      star.scale.setScalar(0.25 + rise * 0.75);
-      starMat.emissiveIntensity = 0.35 + rise * 0.8;
-      glow.intensity = rise * 1.8;
-
-      const armLift = wave * 0.95 + smile * 0.16;
+      const reveal = smooth(range(t, 0.6, 1.35));
+      const growth = smooth(range(t, 1.0, 4.25));
+      const wave = smooth(range(t, 3.8, 4.7));
+      stem.scale.y = Math.max(0.01, growth);
+      stem.position.y = 0.55 + 0.48 * growth;
+      bloom.position.y = 0.72 + 0.86 * growth;
+      bloom.scale.setScalar(0.001 + growth * 0.92);
+      bloom.rotation.y = t * 0.35;
+      leaves.forEach((leaf, i) => { leaf.position.y = 0.68 + growth * 0.25; leaf.scale.set(1.5 * growth, 0.38 * growth, 0.55 * growth); });
+      seed.visible = growth < 0.35;
+      seed.position.y = 0.62 + 0.18 * reveal;
+      glow.intensity = growth * 2.2;
+      petalMat.emissiveIntensity = 0.12 + growth * 0.42;
       milo.setPose({
-        spine: [0.015 * Math.sin(t * 2), 0, 0],
-        chest: [0.025 * Math.sin(t * 2.4), 0, 0],
-        neck: [-0.06 * reveal + 0.04 * smile, 0.16 * reveal, 0],
-        head: [0.04 * Math.sin(t * 2.3), -0.12 * reveal + 0.08 * smile, 0],
-        lSh: [-0.18 - armLift * 0.95, 0, 0.18],
-        lEl: [-0.25 - wave * 0.55, 0, 0],
-        rSh: [-0.12 - smile * 0.5, 0, -0.15],
-        rEl: [-0.18, 0, 0],
-        lHip: [0.025 * Math.sin(t * 2), 0, 0.06],
-        rHip: [-0.025 * Math.sin(t * 2), 0, -0.06],
+        spine: [0.015 * Math.sin(t * 2), 0, 0], chest: [0.025 * Math.sin(t * 2.4), 0, 0],
+        neck: [-0.06 * reveal, 0.16 * reveal, 0], head: [0.04 * Math.sin(t * 2.3), -0.12 * reveal, 0],
+        lSh: [-0.18 - wave * 0.95, 0, 0.18], lEl: [-0.25 - wave * 0.55, 0, 0],
+        rSh: [-0.12 - wave * 0.5, 0, -0.15], rEl: [-0.18, 0, 0],
+        lHip: [0.025 * Math.sin(t * 2), 0, 0.06], rHip: [-0.025 * Math.sin(t * 2), 0, -0.06],
       });
-      milo.setMouth(0.15 + smile * 0.7);
+      milo.setMouth(0.15 + wave * 0.7);
       milo.root.rotation.y = -0.12 + reveal * 0.12 + Math.sin(t * 1.4) * 0.025;
-
       sparkles.forEach((m, i) => {
         const a = t * 1.2 + i * Math.PI * 2 / sparkles.length;
         const r = 0.28 + (i % 3) * 0.07;
-        m.position.set(0.68 + Math.cos(a) * r, 0.85 + rise * 0.3 + Math.sin(a * 1.3) * 0.22, 0.36 + Math.sin(a) * 0.12);
-        m.scale.setScalar(rise * (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 5 + i))));
+        m.position.set(0.68 + Math.cos(a) * r, 0.95 + growth * 0.65 + Math.sin(a * 1.3) * 0.22, 0.36 + Math.sin(a) * 0.12);
+        m.scale.setScalar(growth * (0.25 + 0.75 * (0.5 + 0.5 * Math.sin(t * 5 + i))));
       });
-
       const k = easeInOut(range(t, 0, 5.8));
-      place(camera,
-        [-0.02 + 0.08 * k, 1.52 + 0.025 * Math.sin(t * 0.8), 4.55 - 0.28 * k],
-        [0.18, 1.03 + 0.08 * reveal, 0.08]);
-      return { dof: { focus: 4.0, aperture: 0.0018, maxblur: 0.006 }, bloom: 0.48, exposure: 1.03 };
+      place(camera, [-0.02 + 0.08 * k, 1.52 + 0.025 * Math.sin(t * 0.8), 4.55 - 0.28 * k], [0.18, 1.03 + 0.08 * reveal, 0.08]);
+      return { dof: { focus: 4.0, aperture: 0.0018, maxblur: 0.006 }, bloom: 0.52, exposure: 1.03 };
     },
   };
 }
-
 export const SHOTS = [{ start: 0, end: DURATION, build: buildMiloScene }];
