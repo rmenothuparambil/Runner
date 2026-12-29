@@ -1,12 +1,12 @@
-/// Milo's Moonlight Garden: a fully procedural, code-built 3D scene.
+/// Milo's Moonlight Garden: an eight-second, staged procedural 3D short.
 namespace bloodshot.milo
 
 priv fn v(x: f32, y: f32, z: f32) -> bloodshot.V3 { bloodshot.v3(x, y, z) }
 
 priv fn camera(t: f32) -> bloodshot.Camera3D {
-    let u = bloodshot.ease_at(bloodshot.Ease.Bezier { x1: 0.38, y1: 0.0, x2: 0.21, y2: 1.0 }, ui.clamp01(t / bloodshot.secs(bloodshot.ms(2000))))
-    let eye = v(3.0 - 0.65*u, 2.45 + 0.18*u, 6.6 - 0.65*u)
-    let aim = v(0.0, 1.0 + 0.12*u, 0.0)
+    let u = bloodshot.ease_at(bloodshot.Ease.Bezier { x1: 0.38, y1: 0.0, x2: 0.21, y2: 1.0 }, ui.clamp01(t / bloodshot.secs(bloodshot.ms(8000))))
+    let eye = v(2.8 - 1.25*u, 2.25 + 0.22*u, 7.2 - 1.25*u)
+    let aim = v(-0.05 + 0.10*u, 1.0 + 0.20*u, 0.0)
     let forward = aim.sub(eye).unit()
     let focus = v(0.0, 1.05, 0.0).sub(eye).dot(forward)
     bloodshot.Camera3D.photograph(eye, aim, focus, 0.36, 0.52, 0.0)
@@ -17,6 +17,8 @@ pub struct Milo {
     priv body: bloodshot.MeshId
     priv head: bloodshot.MeshId
     priv ear: bloodshot.MeshId
+    priv eye: bloodshot.MeshId
+    priv pupil: bloodshot.MeshId
     priv pot: bloodshot.MeshId
     priv soil: bloodshot.MeshId
     priv seed: bloodshot.MeshId
@@ -39,23 +41,48 @@ priv fn expose(r: Milo, mut s: bloodshot.Scene3D, cam: bloodshot.Camera3D, t: f3
     let gold = bloodshot.Material3D { albedo: v(0.95, 0.55, 0.055), metallic: 0.55, roughness: 0.18 }
     let leaf = bloodshot.Material3D { albedo: v(0.10, 0.38, 0.19), roughness: 0.48 }
     let flower = bloodshot.Material3D { albedo: v(0.62, 0.28, 0.92), roughness: 0.34 }
+    let white = bloodshot.Material3D { albedo: v(0.92, 0.88, 0.78), roughness: 0.32 }
+    let black = bloodshot.Material3D { albedo: v(0.018, 0.022, 0.035), roughness: 0.22 }
     let dark = bloodshot.Material3D { albedo: v(0.025, 0.035, 0.055), roughness: 0.8 }
 
-    let growth = ui.clamp01((t - bloodshot.secs(bloodshot.ms(450))) / bloodshot.secs(bloodshot.ms(1300)))
-    let flower_y = 0.72 + 0.85*growth
-    s.instance(r.body, bloodshot.Transform3D.at(v(-0.85, 0.78, 0.0)).scaled(0.43, 0.62, 0.32), shirt)
-    s.instance(r.head, bloodshot.Transform3D.at(v(-0.85, 1.62, 0.0)).scaled(0.38, 0.42, 0.35), skin)
-    s.instance(r.ear, bloodshot.Transform3D.at(v(-1.18, 1.68, 0.0)).scaled(0.12, 0.16, 0.12), skin)
-    s.instance(r.ear, bloodshot.Transform3D.at(v(-0.52, 1.68, 0.0)).scaled(0.12, 0.16, 0.12), skin)
-    s.instance(r.pot, bloodshot.Transform3D.at(v(0.72, 0.31, 0.0)).scaled(0.60, 0.32, 0.54), terracotta)
-    s.instance(r.soil, bloodshot.Transform3D.at(v(0.72, 0.55, 0.0)).scaled(0.48, 0.06, 0.43), earth)
-    s.instance(r.seed, bloodshot.Transform3D.at(v(0.72, 0.66 + 0.22*growth, 0.0)).scaled(0.11, 0.15, 0.11), gold)
-    s.instance(r.stem, bloodshot.Transform3D.at(v(0.72, 0.65 + 0.48*growth, 0.0)).scaled(0.045, 0.40*growth + 0.02, 0.045), leaf)
-    s.instance(r.bloom, bloodshot.Transform3D.at(v(0.72, flower_y, 0.0)).scaled(0.24*growth + 0.025, 0.24*growth + 0.025, 0.24*growth + 0.025), flower)
+    // Five story beats: discover the seed, plant it, wait, watch it bloom, celebrate.
+    let grow = ui.clamp01((t - bloodshot.secs(bloodshot.ms(2200))) / bloodshot.secs(bloodshot.ms(3600)))
+    let bloom_in = ui.clamp01((t - bloodshot.secs(bloodshot.ms(4200))) / bloodshot.secs(bloodshot.ms(1700)))
+    let wave = ui.clamp01((t - bloodshot.secs(bloodshot.ms(6500))) / bloodshot.secs(bloodshot.ms(900)))
+    let flower_y = 0.78 + 1.12*grow
+
+    // Milo: rounded torso, head, ears, eyes, pupils, arms and little feet.
+    s.instance(r.body, bloodshot.Transform3D.at(v(-0.92, 0.78, 0.0)).scaled(0.43, 0.62, 0.34), shirt)
+    s.instance(r.head, bloodshot.Transform3D.at(v(-0.92, 1.62, 0.0)).scaled(0.40, 0.43, 0.37), skin)
+    s.instance(r.ear, bloodshot.Transform3D.at(v(-1.27, 1.70, 0.0)).scaled(0.13, 0.17, 0.13), skin)
+    s.instance(r.ear, bloodshot.Transform3D.at(v(-0.57, 1.70, 0.0)).scaled(0.13, 0.17, 0.13), skin)
+    s.instance(r.eye, bloodshot.Transform3D.at(v(-1.07, 1.68, 0.335)).scaled(0.075, 0.09, 0.035), white)
+    s.instance(r.eye, bloodshot.Transform3D.at(v(-0.77, 1.68, 0.335)).scaled(0.075, 0.09, 0.035), white)
+    s.instance(r.pupil, bloodshot.Transform3D.at(v(-1.055, 1.67, 0.368)).scaled(0.033, 0.048, 0.022), black)
+    s.instance(r.pupil, bloodshot.Transform3D.at(v(-0.755, 1.67, 0.368)).scaled(0.033, 0.048, 0.022), black)
+    s.instance(r.ear, bloodshot.Transform3D.at(v(-1.18, 0.20, 0.04)).scaled(0.22, 0.13, 0.30), skin)
+    s.instance(r.ear, bloodshot.Transform3D.at(v(-0.66, 0.20, 0.04)).scaled(0.22, 0.13, 0.30), skin)
+    s.instance(r.ear, bloodshot.Transform3D.at(v(-1.40, 0.92 + 0.12*wave, 0.0)).scaled(0.16, 0.38, 0.16), skin)
+    s.instance(r.ear, bloodshot.Transform3D.at(v(-0.44, 0.88, 0.0)).scaled(0.16, 0.34, 0.16), skin)
+
+    // A hand-thrown terracotta pot, visible soil and a tiny glowing seed.
+    s.instance(r.pot, bloodshot.Transform3D.at(v(0.78, 0.34, 0.0)).scaled(0.62, 0.34, 0.55), terracotta)
+    s.instance(r.soil, bloodshot.Transform3D.at(v(0.78, 0.58, 0.0)).scaled(0.49, 0.06, 0.43), earth)
+    s.instance(r.seed, bloodshot.Transform3D.at(v(0.78, 0.68 + 0.18*grow, 0.0)).scaled(0.12, 0.16, 0.12), gold)
+    s.instance(r.stem, bloodshot.Transform3D.at(v(0.78, 0.68 + 0.52*grow, 0.0)).scaled(0.045, 0.42*grow + 0.02, 0.045), leaf)
+
+    // Leaves unfurl as the stem rises; the five petals open around a bright centre.
+    s.instance(r.bloom, bloodshot.Transform3D.at(v(0.48, 0.98 + 0.42*grow, 0.02)).scaled(0.20*grow + 0.01, 0.09*grow + 0.01, 0.10*grow + 0.01), leaf)
+    s.instance(r.bloom, bloodshot.Transform3D.at(v(1.06, 1.22 + 0.34*grow, 0.02)).scaled(0.20*grow + 0.01, 0.09*grow + 0.01, 0.10*grow + 0.01), leaf)
+    s.instance(r.bloom, bloodshot.Transform3D.at(v(0.78, flower_y, 0.0)).scaled(0.18*bloom_in + 0.02, 0.18*bloom_in + 0.02, 0.18*bloom_in + 0.02), flower)
+    s.instance(r.bloom, bloodshot.Transform3D.at(v(0.78, flower_y + 0.12*bloom_in, 0.0)).scaled(0.13*bloom_in + 0.01, 0.13*bloom_in + 0.01, 0.13*bloom_in + 0.01), flower)
+    s.instance(r.seed, bloodshot.Transform3D.at(v(0.78, flower_y + 0.13*bloom_in, 0.12*bloom_in)).scaled(0.07*bloom_in + 0.01, 0.07*bloom_in + 0.01, 0.07*bloom_in + 0.01), gold)
+
     s.instance(r.floor, bloodshot.Transform3D {}, dark)
     let up = v(0.0, 1.0, 0.0)
     s.area_light(r.card, v(-3.0, 4.0, 3.2), v(0.0, 0.8, 0.0), up, 3.2, 3.0, v(115.0, 130.0, 160.0))
     s.area_light(r.card, v(2.8, 3.0, -2.0), v(0.0, 0.8, 0.0), up, 2.0, 2.8, v(120.0, 92.0, 58.0))
+    s.area_light(r.card, v(0.0, 5.0, -1.0), v(0.0, 1.0, 0.0), up, 1.6, 2.0, v(70.0, 90.0, 155.0))
 }
 
 impl bloodshot.Painter for Milo {
@@ -65,8 +92,8 @@ impl bloodshot.Painter for Milo {
             let cam = camera(t)
             expose(r, mut stage.scene3d, cam, t)
             stage.set_cinema_grade(bloodshot.gpu.CinemaGrade {
-                log_contrast: 1.04, bloom_threshold: 1.25, bloom_intensity: 0.12
-                bloom_radius_px: 22.0, vignette: 0.12
+                log_contrast: 1.08, bloom_threshold: 1.15, bloom_intensity: 0.20
+                bloom_radius_px: 28.0, vignette: 0.16
             })
         }
     }
@@ -75,26 +102,34 @@ impl bloodshot.Painter for Milo {
 priv fn film() -> bloodshot.Scene<Milo> fails { bloodshot.Error } {
     let g = bloodshot.Geometry3D {}
     let rig = Milo {
-        body: g.add(bloodshot.Mesh3D.sphere(1.0, 2u64))
-        head: g.add(bloodshot.Mesh3D.sphere(1.0, 2u64))
-        ear: g.add(bloodshot.Mesh3D.sphere(1.0, 1u64))
-        pot: g.add(bloodshot.Mesh3D.cylinder(1.0, 1.0, 48u64, true))
-        soil: g.add(bloodshot.Mesh3D.cylinder(1.0, 1.0, 48u64, true))
+        body: g.add(bloodshot.Mesh3D.sphere(1.0, 3u32))
+        head: g.add(bloodshot.Mesh3D.sphere(1.0, 3u32))
+        ear: g.add(bloodshot.Mesh3D.sphere(1.0, 2u32))
+        eye: g.add(bloodshot.Mesh3D.sphere(1.0, 2u32))
+        pupil: g.add(bloodshot.Mesh3D.sphere(1.0, 2u32))
+        pot: g.add(bloodshot.Mesh3D.cylinder(1.0, 1.0, 48u32, true))
+        soil: g.add(bloodshot.Mesh3D.cylinder(1.0, 1.0, 48u32, true))
         seed: g.add(bloodshot.Mesh3D.icosphere(1.0, 2u32))
-        stem: g.add(bloodshot.Mesh3D.cylinder(1.0, 1.0, 16u64, true))
+        stem: g.add(bloodshot.Mesh3D.cylinder(1.0, 1.0, 16u32, true))
         bloom: g.add(bloodshot.Mesh3D.icosphere(1.0, 2u32))
         floor: g.add(bloodshot.Mesh3D.cyclorama(30.0, 10.0, -8.0, 3.6, 12.0))
         card: g.add(bloodshot.Mesh3D.panel())
     }
     let seq = bloodshot.Seq.new()
-    let _ = seq.beat("A moon seed")
-    seq.seek(bloodshot.ms(450))
-    let _ = seq.beat("The seed begins to glow")
-    seq.seek(bloodshot.ms(1250))
-    let _ = seq.beat("A moonflower blooms")
-    seq.seek(bloodshot.ms(2000))
+    let _ = seq.beat("A tiny light in the garden")
+    seq.seek(bloodshot.ms(1500))
+    let _ = seq.beat("Milo discovers a moon seed")
+    seq.seek(bloodshot.ms(3000))
+    let _ = seq.beat("He plants it in the warm earth")
+    seq.seek(bloodshot.ms(4400))
+    let _ = seq.beat("A green shoot reaches for the moon")
+    seq.seek(bloodshot.ms(6100))
+    let _ = seq.beat("A moonflower opens its petals")
+    seq.seek(bloodshot.ms(7300))
+    let _ = seq.beat("Milo waves hello to his new friend")
+    seq.seek(bloodshot.ms(8000))
     bloodshot.Scene<Milo> {
-        title: "Milo's Moonlight Garden", duration_ns: bloodshot.ms(2000)
+        title: "Milo's Moonlight Garden", duration_ns: bloodshot.ms(8000)
         rig: move rig, geometry: move g, spec: bloodshot.CanvasSpec.hd1080p60()
         tl: seq.compile_timeline()?, audio: []
     }
