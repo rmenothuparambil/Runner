@@ -25,7 +25,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
+      # The dispatch definition lives on main; renderer code lives on this feature branch.
       - uses: actions/checkout@v4
+        with:
+          ref: production-video-pipeline
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
