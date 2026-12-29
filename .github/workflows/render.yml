@@ -3,6 +3,9 @@ name: SORYNTH Cinematic Test Render
 on:
   push:
     branches: [main]
+    paths:
+      - 'scene/create_film.py'
+      - '.github/workflows/render.yml'
   workflow_dispatch:
 
 permissions:
@@ -39,7 +42,7 @@ jobs:
             -c:a aac -b:a 128k -movflags +faststart \
             output/The_Little_Elephant_and_the_Hidden_River.mp4
           ffmpeg -y -i output/The_Little_Elephant_and_the_Hidden_River.mp4 \
-            -frames:v 1 -q:v 2 output/preview.jpg
+            -ss 4 -frames:v 1 -q:v 2 output/preview.jpg
 
       - name: Upload finished film
         uses: actions/upload-artifact@v4
