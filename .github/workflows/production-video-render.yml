@@ -1,0 +1,49 @@
+name: Production Video - Render with LTX-2.5
+on:
+  workflow_dispatch:
+    inputs:
+      manifest:
+        description: Story manifest path
+        required: true
+        default: production/manifest.example.json
+      output_name:
+        description: Final MP4 filename
+        required: true
+        default: milo-kindness-test.mp4
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install FFmpeg and dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install --upgrade pip requests
+      - name: Check GPU endpoint and workflow export
+        env:
+          COMFYUI_BASE_URL: \${{ secrets.COMFYUI_BASE_URL }}
+        run: |
+          test -n "$COMFYUI_BASE_URL" || (echo "::error::Add COMFYUI_BASE_URL as a repository Actions secret. No render attempted."; exit 1)
+          test -f workflows/ltx25_i2v_api.json || (echo "::error::Commit workflows/ltx25_i2v_api.json first."; exit 1)
+      - name: Render actual image-to-video shots
+        env:
+          COMFYUI_BASE_URL: \${{ secrets.COMFYUI_BASE_URL }}
+          COMFYUI_API_TOKEN: \${{ secrets.COMFYUI_API_TOKEN }}
+        run: |
+          python production/render_comfyui.py --manifest "\${{ inputs.manifest }}" --workflow workflows/ltx25_i2v_api.json --mapping production/node_mapping.json --output outputs/shots
+      - name: Assemble and validate MP4
+        run: |
+          python production/assemble.py --manifest "\${{ inputs.manifest }}" --shots-dir outputs/shots --output "outputs/\${{ inputs.output_name }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: production-film-\${{ github.run_number }}
+          path: outputs/
+          if-no-files-found: error
+          retention-days: 30
