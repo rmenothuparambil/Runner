@@ -4,7 +4,8 @@ This branch tests Anomaly's MIT-licensed Bloodshot engine independently of the Z
 
 - Upstream: https://github.com/anomalyco/bloodshot
 - Pinned upstream revision: `a15d4dbf1c6e26d705973619e7c5dc6416691606`
-- Scene: upstream Celadon 3D path-traced ceramic study, used as a known-good first renderer benchmark.
+- Baseline: upstream Celadon 3D path-traced ceramic study.
+- Custom scene: `milo.blood`, a code-authored stylized character, gift and golden star, compiled as its own Bloodshot film.
 - Render target: 640x360 MP4, 2 seconds, 4 spp CPU trace for a manageable CI smoke test.
 - Workflow: `.github/workflows/bloodshot-code-film-test.yml`
 - Artifact: `Bloodshot-Celadon-3D-Preview`
