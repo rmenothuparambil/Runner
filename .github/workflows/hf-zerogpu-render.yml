@@ -25,7 +25,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
+      # The dispatch definition lives on main; renderer code lives on this feature branch.
       - uses: actions/checkout@v4
+        with:
+          ref: production-video-pipeline
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -37,18 +40,18 @@ jobs:
           python -m pip install "gradio_client>=1.12,<2" requests
       - name: Render actual video on public ZeroGPU
         env:
-          HF_TOKEN: \${{ secrets.HF_TOKEN }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
           HF_VIDEO_SPACE: ChopperBlu/ltx-2-5-demo
         run: |
-          python production/render_hf_zerogpu.py --manifest "\${{ inputs.manifest }}" --width "\${{ inputs.width }}" --height "\${{ inputs.height }}" --duration "\${{ inputs.duration }}" --output outputs/hf-zerogpu
+          python production/render_hf_zerogpu.py --manifest "${{ inputs.manifest }}" --width "${{ inputs.width }}" --height "${{ inputs.height }}" --duration "${{ inputs.duration }}" --output outputs/hf-zerogpu
       - name: Assemble shots
         run: |
-          python production/assemble.py --manifest "\${{ inputs.manifest }}" --shots-dir outputs/hf-zerogpu --output outputs/zero-gpu-test.mp4
+          python production/assemble.py --manifest "${{ inputs.manifest }}" --shots-dir outputs/hf-zerogpu --output outputs/zero-gpu-test.mp4
       - name: Upload generated videos and logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: free-zerogpu-video-\${{ github.run_number }}
+          name: free-zerogpu-video-${{ github.run_number }}
           path: outputs/
           if-no-files-found: warn
           retention-days: 30
