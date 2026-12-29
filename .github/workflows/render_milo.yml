@@ -1,5 +1,9 @@
 name: SORYNTH - Milo Three Minute Story
 on:
+  push:
+    paths:
+      - 'scene/milo_good_manners.py'
+      - '.github/workflows/render_milo.yml'
   workflow_dispatch:
 permissions:
   contents: read
