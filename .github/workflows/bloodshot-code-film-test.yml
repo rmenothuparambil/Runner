@@ -88,10 +88,13 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p assets target
+          cp "$GITHUB_WORKSPACE/production/bloodshot/milo.blood" src/examples/flagship/milo.blood
           "$BLOOD_BIN" load .
           "$BLOOD_BIN" check .
           ./scripts/bloodshot build celadon
+          ./scripts/bloodshot build milo
           ./target/celadon --lint --json
+          ./target/milo --lint --json
 
       - name: Render short 3D preview
         working-directory: bloodshot-engine
@@ -102,8 +105,11 @@ jobs:
           set -euo pipefail
           mkdir -p target/bloodshot-preview
           ./target/celadon --render target/bloodshot-preview/Bloodshot_Celadon_3D.mp4 --size 640x360 --scale 1
+          ./target/milo --render target/bloodshot-preview/Bloodshot_Milo_Custom_3D.mp4 --size 640x360 --scale 1
           test -s target/bloodshot-preview/Bloodshot_Celadon_3D.mp4
-          ffprobe -v error -show_entries format=duration:stream=codec_name,width,height,r_frame_rate -of json target/bloodshot-preview/Bloodshot_Celadon_3D.mp4 | tee target/bloodshot-preview/metadata.json
+          test -s target/bloodshot-preview/Bloodshot_Milo_Custom_3D.mp4
+          ffprobe -v error -show_entries format=duration:stream=codec_name,width,height,r_frame_rate -of json target/bloodshot-preview/Bloodshot_Celadon_3D.mp4 | tee target/bloodshot-preview/celadon-metadata.json
+          ffprobe -v error -show_entries format=duration:stream=codec_name,width,height,r_frame_rate -of json target/bloodshot-preview/Bloodshot_Milo_Custom_3D.mp4 | tee target/bloodshot-preview/milo-metadata.json
 
       - name: Upload Bloodshot preview and render metadata
         uses: actions/upload-artifact@v4
