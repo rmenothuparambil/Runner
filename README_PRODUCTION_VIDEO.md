@@ -1,29 +1,33 @@
 # Runner — Production AI Video Pipeline
-This branch adds a real image-to-video rendering and film-assembly path. It does not create fake sample clips when the GPU renderer is unavailable.
 
-## Pipeline
-1. Story shot manifest and consistent character reference images are committed under assets/ and production/.
-2. A ComfyUI server with LTX-2.5 loads the committed API-format workflow.
-3. GitHub Actions submits each shot prompt and reference image, waits for generation, and downloads actual clips.
-4. FFmpeg normalizes and assembles the clips into a final MP4.
-5. GitHub Actions uploads the film, individual shots, and render report as an artifact.
+This branch contains two real generation backends:
+- A configurable ComfyUI/LTX-2.5 endpoint for a GPU machine you control.
+- A public Hugging Face ZeroGPU/LTX-2.5 route for free, quota-limited test renders.
 
-## Hardware and cost reality
-The GitHub-hosted runner is a CPU orchestration/editing machine, not an LTX-2.5 inference GPU. LTX-2.5 needs large model weights and suitable GPU memory. This repo does not silently substitute procedural Blender animation or a demo image for generated footage.
+## Free GPU route (start here)
+Run **Free GPU Video Test - Hugging Face ZeroGPU** from the Actions tab. It uses the public Space `ChopperBlu/ltx-2-5-demo`, which exposes LTX-2.5 text-to-video and image-to-video through the Gradio API.
 
-Free Colab GPU access is variable and is not a dependable unattended production service. A reliable render needs a GPU machine you control or a hosted GPU endpoint. No paid endpoint is configured or purchased here.
+- No GPU is needed on your laptop or GitHub Actions runner.
+- The public ZeroGPU service has shared capacity and queues. Hugging Face documents 2 GPU minutes/day for unauthenticated visitors and 5 GPU minutes/day for a free account. Availability and queue time are not guaranteed.
+- For best attribution, add an optional `HF_TOKEN` Actions secret from a free Hugging Face account. Never commit the token. The Space owner must keep its own gated-model access configured.
+- LTX-2.5 is a gated model; the public Space maintainer has to accept the model terms and configure the model token on their Space. If that Space's model setup is unavailable, this job fails rather than generating fake video.
+- The sample test is deliberately short (2 seconds per shot, 1024×576) to fit a small free quota. This is a technical quality test, not a full-length film.
+- Public ZeroGPU quota and shared availability do not provide a dependable daily production SLA. Do not design unattended five-video-per-day publishing around this free tier.
 
-## Setup
-- Run ComfyUI with LTX-2.5 and required models on a suitable GPU.
-- Expose a reachable HTTPS ComfyUI API endpoint.
-- Export the official LTX-2.5 Image-to-Video workflow in API format to workflows/ltx25_i2v_api.json.
-- Fill production/node_mapping.json with exact node IDs and inputs from that API export.
-- Add GitHub Actions secret COMFYUI_BASE_URL; add COMFYUI_API_TOKEN only if needed.
-- Add reference images matching each shot in the manifest.
-- Run "Production Video - Render with LTX-2.5" from GitHub Actions.
+## Production route (when a GPU endpoint is available)
+1. Run current ComfyUI with LTX-2.5 and required nodes/models.
+2. Export the official LTX-2.5 Image-to-Video workflow in ComfyUI API format to `workflows/ltx25_i2v_api.json`.
+3. Fill `production/node_mapping.json` with exact node IDs and input names from the export.
+4. Add GitHub Actions secrets `COMFYUI_BASE_URL` and, if required, `COMFYUI_API_TOKEN`.
+5. Run **Production Video - Render with LTX-2.5**.
+
+The GitHub-hosted runner is an orchestration and editing machine, not a GPU inference machine. GitHub's ordinary public runners provide CPU VMs, not a free video-generation GPU.
+
+## Editing and output
+`production/assemble.py` normalizes the actual generated shots and joins them into MP4 with FFmpeg. It fails if a shot is missing. Generated shots, final MP4, and render report are uploaded as workflow artifacts.
 
 ## Local checks
     python -m pip install requests
     python -m unittest discover -s tests -v
 
-A successful CI test proves orchestration code works, not that cinematic quality is guaranteed. A film is delivered only after real ComfyUI outputs are assembled and the final MP4 passes media validation.
+A passing CI run validates code and configuration only. A production film is delivered only after actual model-generated clips have been downloaded, assembled, decoded and inspected.
