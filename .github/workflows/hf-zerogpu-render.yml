@@ -1,0 +1,54 @@
+name: Free GPU Video Test - Hugging Face ZeroGPU
+on:
+  workflow_dispatch:
+    inputs:
+      manifest:
+        description: Shot manifest (text-to-video; no image required)
+        required: true
+        default: production/manifest.free-test.json
+      width:
+        description: Width (multiple of 64)
+        required: true
+        default: "1024"
+      height:
+        description: Height (multiple of 64)
+        required: true
+        default: "576"
+      duration:
+        description: Seconds per shot (keep short for free quota)
+        required: true
+        default: "2"
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install FFmpeg and Gradio client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install --upgrade pip
+          python -m pip install "gradio_client>=1.12,<2" requests
+      - name: Render actual video on public ZeroGPU
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_VIDEO_SPACE: ChopperBlu/ltx-2-5-demo
+        run: |
+          python production/render_hf_zerogpu.py --manifest "${{ inputs.manifest }}" --width "${{ inputs.width }}" --height "${{ inputs.height }}" --duration "${{ inputs.duration }}" --output outputs/hf-zerogpu
+      - name: Assemble shots
+        run: |
+          python production/assemble.py --manifest "${{ inputs.manifest }}" --shots-dir outputs/hf-zerogpu --output outputs/zero-gpu-test.mp4
+      - name: Upload generated videos and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: free-zerogpu-video-${{ github.run_number }}
+          path: outputs/
+          if-no-files-found: warn
+          retention-days: 30
