@@ -1,10 +1,10 @@
-/// Milo's Moonlight Garden: a sixteen-second, voiced procedural 3D short.
+/// Milo's Moonlight Garden: a sixty-second, voiced procedural 3D short.
 namespace bloodshot.milo
 
 priv fn v(x: f32, y: f32, z: f32) -> bloodshot.V3 { bloodshot.v3(x, y, z) }
 
 priv fn camera(t: f32) -> bloodshot.Camera3D {
-    let u = bloodshot.ease_at(bloodshot.Ease.Bezier { x1: 0.38, y1: 0.0, x2: 0.21, y2: 1.0 }, ui.clamp01(t / bloodshot.secs(bloodshot.ms(470000))))
+    let u = bloodshot.ease_at(bloodshot.Ease.Bezier { x1: 0.38, y1: 0.0, x2: 0.21, y2: 1.0 }, ui.clamp01(t / bloodshot.secs(bloodshot.ms(60000))))
     let eye = v(2.8 - 1.25*u, 2.25 + 0.22*u, 7.2 - 1.25*u)
     let aim = v(-0.05 + 0.10*u, 1.0 + 0.20*u, 0.0)
     let forward = aim.sub(eye).unit()
@@ -47,7 +47,7 @@ priv fn expose(r: Milo, mut s: bloodshot.Scene3D, cam: bloodshot.Camera3D, t: f3
 
     let grow = ui.clamp01((t - bloodshot.secs(bloodshot.ms(18000))) / bloodshot.secs(bloodshot.ms(26000)))
     let bloom_in = ui.clamp01((t - bloodshot.secs(bloodshot.ms(9000))) / bloodshot.secs(bloodshot.ms(18000)))
-    let wave = ui.clamp01((t - bloodshot.secs(bloodshot.ms(74000))) / bloodshot.secs(bloodshot.ms(10000)))
+    let wave = ui.clamp01((t - bloodshot.secs(bloodshot.ms(50000))) / bloodshot.secs(bloodshot.ms(8000)))
     let flower_y = 0.78 + 1.12*grow
 
     s.instance(r.body, bloodshot.Transform3D.at(v(-0.92, 0.78, 0.0)).scaled(0.43, 0.62, 0.34), shirt)
@@ -112,19 +112,19 @@ priv fn film() -> bloodshot.Scene<Milo> fails { bloodshot.Error } {
     }
     let seq = bloodshot.Seq.new()
     let _ = seq.beat("A tiny seed, a very big dream")
-    seq.seek(bloodshot.ms(15000))
+    seq.seek(bloodshot.ms(10000))
     let _ = seq.beat("Milo finds a moon seed")
-    seq.seek(bloodshot.ms(30000))
+    seq.seek(bloodshot.ms(20000))
     let _ = seq.beat("He plants it in the warm earth")
-    seq.seek(bloodshot.ms(47000))
+    seq.seek(bloodshot.ms(30000))
     let _ = seq.beat("A green shoot reaches for the moon")
-    seq.seek(bloodshot.ms(62000))
+    seq.seek(bloodshot.ms(40000))
     let _ = seq.beat("A moonflower opens its petals")
-    seq.seek(bloodshot.ms(76000))
+    seq.seek(bloodshot.ms(50000))
     let _ = seq.beat("Milo waves hello to his new friend")
-    seq.seek(bloodshot.ms(90000))
+    seq.seek(bloodshot.ms(60000))
     bloodshot.Scene<Milo> {
-        title: "Milo's Moonlight Garden", duration_ns: bloodshot.ms(90000)
+        title: "Milo's Moonlight Garden", duration_ns: bloodshot.ms(60000)
         rig: move rig, geometry: move g, spec: bloodshot.CanvasSpec.hd1080p60()
         tl: seq.compile_timeline()?, audio: []
     }
