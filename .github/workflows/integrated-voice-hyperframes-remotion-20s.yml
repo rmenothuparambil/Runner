@@ -1,0 +1,73 @@
+name: Integrated TTS + Whisper + HyperFrames + Remotion 20s
+on:
+  push:
+    branches: [integrated-voice-hyperframes-remotion-20s]
+    paths:
+      - 'video/voice_hyperframes_remotion/**'
+      - '.github/workflows/integrated-voice-hyperframes-remotion-20s.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.19.0'
+          cache: npm
+          cache-dependency-path: video/voice_hyperframes_remotion/package.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install FFmpeg and speech tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install --upgrade pip
+          pip install edge-tts faster-whisper
+      - name: Generate both selected voices and verify with Whisper
+        run: python video/voice_hyperframes_remotion/render_voice_video.py
+      - name: Render Remotion animated opening
+        working-directory: video/voice_hyperframes_remotion
+        run: |
+          npm install --no-audit --no-fund
+          npx remotion render src/index.jsx StoryIntro ../../output/remotion_intro.mp4 --codec h264
+      - name: Render HyperFrames animated story
+        run: |
+          mkdir -p output/hyperframes
+          npx --yes hyperframes@0.10.82 init output/hyperframes --skip-skills --non-interactive --resolution landscape
+          cp video/voice_hyperframes_remotion/index.html output/hyperframes/index.html
+          npx --yes hyperframes@0.10.82 lint output/hyperframes
+          npx --yes hyperframes@0.10.82 render output/hyperframes --output output/hyperframes_story.mp4 --fps 24
+      - name: Assemble and validate final video
+        run: |
+          ffmpeg -y -i output/hyperframes_story.mp4 -t 16 -vf "scale=1920:1080,fps=24,setsar=1" -an -c:v libx264 -preset veryfast -crf 19 output/hyperframes_16s.mp4
+          printf "file 'remotion_intro.mp4'\nfile 'hyperframes_16s.mp4'\n" > output/concat.txt
+          cp output/remotion_intro.mp4 output/intro.mp4
+          ffmpeg -y -f concat -safe 0 -i output/concat.txt -c copy output/visual_20s.mp4
+          ffmpeg -y -i output/visual_20s.mp4 -i output/voice.wav -i output/ambience.wav \
+            -filter_complex "[1:a]volume=1.0[voice];[2:a]volume=0.18[amb];[voice][amb]amix=inputs=2:duration=first:dropout_transition=1[a]" \
+            -map 0:v -map "[a]" -vf "subtitles=output/captions.srt:force_style='FontName=DejaVu Sans,FontSize=22,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101010,BorderStyle=1,Outline=2,Shadow=1,MarginV=52'" \
+            -t 20 -c:v libx264 -preset veryfast -crf 19 -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart output/Milo_Kindness_Integrated_20s.mp4
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_name,width,height,r_frame_rate -of json output/Milo_Kindness_Integrated_20s.mp4
+          ffmpeg -y -ss 2 -i output/Milo_Kindness_Integrated_20s.mp4 -frames:v 1 output/preview_02s.jpg
+          ffmpeg -y -ss 7 -i output/Milo_Kindness_Integrated_20s.mp4 -frames:v 1 output/preview_07s.jpg
+          ffmpeg -y -ss 14 -i output/Milo_Kindness_Integrated_20s.mp4 -frames:v 1 output/preview_14s.jpg
+          ffmpeg -y -ss 19 -i output/Milo_Kindness_Integrated_20s.mp4 -frames:v 1 output/preview_19s.jpg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Milo-Kindness-Integrated-20s
+          path: |
+            output/Milo_Kindness_Integrated_20s.mp4
+            output/preview_02s.jpg
+            output/preview_07s.jpg
+            output/preview_14s.jpg
+            output/preview_19s.jpg
+            output/captions.srt
+            output/voice.wav
+            output/ambience.wav
+          if-no-files-found: error
+          retention-days: 14
