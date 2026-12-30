@@ -82,8 +82,8 @@ jobs:
           test "$status" = "completed"
           mkdir -p ../stickman-output
           cp output/*.mp4 ../stickman-output/Stickman_The_Little_Light_2min.mp4
-          ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,r_frame_rate -of json ../stickman-output/Stickman_Sam_Learns_To_Help_30s.mp4 | tee ../stickman-output/metadata.json
-          ffmpeg -y -i ../stickman-output/Stickman_Sam_Learns_To_Help_30s.mp4 -vf "fps=1/5,scale=360:-1,tile=4x3" -frames:v 1 ../stickman-output/contact-sheet.jpg
+          ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,r_frame_rate -of json ../stickman-output/Stickman_The_Little_Light_2min.mp4 | tee ../stickman-output/metadata.json
+          ffmpeg -y -i ../stickman-output/Stickman_The_Little_Light_2min.mp4 -vf "fps=1/5,scale=360:-1,tile=4x3" -frames:v 1 ../stickman-output/contact-sheet.jpg
 
       - name: Upload 2-minute Stickman story
         uses: actions/upload-artifact@v4
