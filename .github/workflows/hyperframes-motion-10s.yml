@@ -1,0 +1,27 @@
+name: HyperFrames — fresh 10s motion film
+on:
+  push:
+    branches: [hyperframes-motion-10s]
+    paths: [".github/workflows/hyperframes-motion-10s.yml", "hyperframes/**"]
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Render HyperFrames HTML composition
+        run: |
+          mkdir -p output
+          npx --yes hyperframes@latest render -c ./hyperframes/film.html -o ./output/HyperFrames_Night_Run_10s.mp4
+          ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,r_frame_rate -of json output/HyperFrames_Night_Run_10s.mp4 | tee output/metadata.json
+          ffmpeg -y -i output/HyperFrames_Night_Run_10s.mp4 -vf "fps=1,scale=480:-1,tile=5x2" -frames:v 1 output/contact-sheet.jpg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HyperFrames-Night-Run-10s
+          path: output/*
+          retention-days: 14
