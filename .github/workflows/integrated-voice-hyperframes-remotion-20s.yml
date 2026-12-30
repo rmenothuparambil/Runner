@@ -6,6 +6,9 @@ on:
       - 'video/voice_hyperframes_remotion/**'
       - '.github/workflows/integrated-voice-hyperframes-remotion-20s.yml'
   workflow_dispatch:
+concurrency:
+  group: integrated-voice-hyperframes-remotion-20s-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
