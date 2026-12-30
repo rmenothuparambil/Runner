@@ -30,7 +30,7 @@ pub struct Milo {
 
 priv fn expose(r: Milo, mut s: bloodshot.Scene3D, cam: bloodshot.Camera3D, t: f32) {
     s.begin_shutter(cam, cam, bloodshot.Trace3D {
-        spp: 12u32, bounces: 4u32, sample_key: .Some(51u64)
+        spp: 1u32, bounces: 4u32, sample_key: .Some(51u64)
         denoise_passes: 2u32, coverage_filter: 0.62
         environment: v(0.12, 0.16, 0.23), exposure: 1.25
     })
@@ -118,7 +118,7 @@ priv fn film() -> bloodshot.Scene<Milo> fails { bloodshot.Error } {
     let _ = seq.beat("He plants it in the warm earth")
     seq.seek(bloodshot.ms(15000))
     let _ = seq.beat("A green shoot reaches for the moon")
-    seq.seek(bloodshot.ms(10000))
+    seq.seek(bloodshot.ms(20000))
     let _ = seq.beat("A moonflower opens its petals")
     seq.seek(bloodshot.ms(25000))
     let _ = seq.beat("Milo waves hello to his new friend")
