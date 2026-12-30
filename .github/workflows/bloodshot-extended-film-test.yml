@@ -1,10 +1,10 @@
-name: Bloodshot - Milo extended 3D story
+name: Bloodshot - Milo voiced 16-second short
 
 on:
   push:
-    branches: [bloodshot-milo-extended-film-test]
+    branches: [bloodshot-milo-voiced-short-test]
     paths:
-      - ".github/workflows/bloodshot-extended-film-test.yml"
+      - ".github/workflows/bloodshot-voiced-short-test.yml"
       - "production/bloodshot/**"
   workflow_dispatch:
 
@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: bloodshot-extended-film-${{ github.ref }}
+  group: bloodshot-voiced-short-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -22,6 +22,11 @@ jobs:
     steps:
       - name: Checkout Runner
         uses: actions/checkout@v4
+
+      - name: Set up Python for narration
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
 
       - name: Clone pinned Bloodshot engine
         run: |
@@ -41,7 +46,7 @@ jobs:
             libmagickwand-6.q16-dev pkg-config libvulkan1 mesa-vulkan-drivers \
             vulkan-tools libxkbcommon-dev libwayland-dev libx11-xcb-dev \
             libxcb1-dev libxcb-randr0-dev libxcb-shape0-dev libxcb-xfixes0-dev \
-            libxcb-xkb-dev libxkbcommon-x11-dev libgl1-mesa-dev libegl1-mesa-dev
+            libxcb-xkb-dev libxkbcommon-x11-dev libgl1-mesa-dev libegl1-mesa-dev fonts-dejavu-core
 
       - name: Install pinned Blood toolchain and packages
         working-directory: bloodshot-engine
@@ -94,23 +99,38 @@ jobs:
           ./scripts/bloodshot build milo
           ./target/milo --lint --json
 
-      - name: Render eight-second Milo story
+      - name: Render sixteen-second Milo story
         working-directory: bloodshot-engine
         env:
           BLOODSHOT_SPP: "4"
           BLOODSHOT_TRACE: "cpu"
         run: |
           set -euo pipefail
-          mkdir -p target/bloodshot-extended
-          ./target/milo --render target/bloodshot-extended/Bloodshot_Milo_Moonlight_Garden_8s.mp4 --size 960x540 --scale 1
-          test -s target/bloodshot-extended/Bloodshot_Milo_Moonlight_Garden_8s.mp4
-          ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,r_frame_rate -of json target/bloodshot-extended/Bloodshot_Milo_Moonlight_Garden_8s.mp4 | tee target/bloodshot-extended/metadata.json
-          ffmpeg -y -i target/bloodshot-extended/Bloodshot_Milo_Moonlight_Garden_8s.mp4 -vf "fps=1,scale=480:-1,tile=4x2" -frames:v 1 target/bloodshot-extended/contact-sheet.jpg
+          mkdir -p target/bloodshot-voiced-short
+          ./target/milo --render target/bloodshot-voiced-short/Bloodshot_Milo_Moonlight_Garden_16s.mp4 --size 960x540 --scale 1
+          test -s target/bloodshot-voiced-short/Bloodshot_Milo_Moonlight_Garden_16s.mp4
+          ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,r_frame_rate -of json target/bloodshot-voiced-short/Bloodshot_Milo_Moonlight_Garden_16s.mp4 | tee target/bloodshot-voiced-short/metadata.json
+          ffmpeg -y -i target/bloodshot-voiced-short/Bloodshot_Milo_Moonlight_Garden_16s.mp4 -vf "fps=1,scale=480:-1,tile=4x2" -frames:v 1 target/bloodshot-voiced-short/contact-sheet.jpg
 
-      - name: Upload extended Milo film and preview sheet
+      - name: Add English narration and timed subtitles
+        working-directory: bloodshot-engine
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade edge-tts
+          mkdir -p target/bloodshot-voiced-short
+          NARRATION="A tiny seed looked like nothing at all. Milo tucked it into the warm earth, gave it a little water, and waited. Through the quiet moonlit night, a green shoot reached for the stars. Then a moonflower opened its petals. Milo smiled. Even the smallest kindness can help something beautiful grow."
+          edge-tts --voice en-US-AriaNeural --rate=+5% --text "$NARRATION" --write-media target/bloodshot-voiced-short/narration.mp3 --write-subtitles target/bloodshot-voiced-short/narration.vtt
+          ffmpeg -y -i target/bloodshot-voiced-short/Bloodshot_Milo_Moonlight_Garden_16s.mp4 -i target/bloodshot-voiced-short/narration.mp3 \
+            -vf "subtitles=target/bloodshot-voiced-short/narration.vtt:force_style='FontName=DejaVu Sans,FontSize=22,Outline=2,Shadow=1,Alignment=2,MarginV=54'" \
+            -map 0:v:0 -map 1:a:0 -c:v libx264 -preset medium -crf 19 -pix_fmt yuv420p \
+            -af apad -c:a aac -b:a 160k -shortest target/bloodshot-voiced-short/Bloodshot_Milo_Moonlight_Garden_16s_Voiced.mp4
+          ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,r_frame_rate -of json target/bloodshot-voiced-short/Bloodshot_Milo_Moonlight_Garden_16s_Voiced.mp4 | tee target/bloodshot-voiced-short/voiced-metadata.json
+          ffmpeg -y -i target/bloodshot-voiced-short/Bloodshot_Milo_Moonlight_Garden_16s_Voiced.mp4 -vf "fps=1,scale=480:-1,tile=4x4" -frames:v 1 target/bloodshot-voiced-short/voiced-contact-sheet.jpg
+
+      - name: Upload voiced Milo short and preview sheet
         uses: actions/upload-artifact@v4
         with:
-          name: Bloodshot-Milo-Moonlight-Garden-8s
-          path: bloodshot-engine/target/bloodshot-extended/
+          name: Bloodshot-Milo-Moonlight-Garden-16s
+          path: bloodshot-engine/target/bloodshot-voiced-short/
           if-no-files-found: error
           retention-days: 14
