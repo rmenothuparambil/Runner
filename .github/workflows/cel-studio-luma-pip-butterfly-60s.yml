@@ -1,0 +1,78 @@
+name: Cel Studio - Luma and Pip butterfly story 60s
+
+on:
+  push:
+    branches: [cel-studio-luma-pip-butterfly-60s]
+    paths:
+      - ".github/workflows/cel-studio-luma-pip-butterfly-60s.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cel-studio-luma-pip-60s-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout Runner
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install media tools and fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg libass9 fonts-dejavu-core libegl1 libgl1
+          ffmpeg -version | head -n 2
+
+      - name: Clone pinned Cel Studio
+        run: |
+          git clone https://github.com/scorpile/CartoonAI.git cel-studio
+          cd cel-studio
+          git checkout ebda4deae5753768e5b42136981799b6fcdbf466
+          echo "Cel Studio revision: $(git rev-parse HEAD)"
+
+      - name: Install renderer and narration
+        working-directory: cel-studio
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt edge-tts
+          python -m pip check
+
+      - name: Render the original Luma and Pip butterfly animation
+        working-directory: cel-studio
+        env:
+          OMP_NUM_THREADS: "2"
+          PYTHONUNBUFFERED: "1"
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/production/cartoon/luma-pip-output"
+          python -m celstudio.v2 render projects/taller-v3/film.json --output "$GITHUB_WORKSPACE/production/cartoon/luma-pip-output/visual-original.mp4" --workers 2
+          ffmpeg -y -i "$GITHUB_WORKSPACE/production/cartoon/luma-pip-output/visual-original.mp4" -vf "setpts=1.288*PTS,fps=24" -an -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p "$GITHUB_WORKSPACE/production/cartoon/luma-pip-output/visual-60s.mp4"
+
+      - name: Add original English story narration and subtitles
+        working-directory: cel-studio
+        run: |
+          set -euo pipefail
+          OUT="$GITHUB_WORKSPACE/production/cartoon/luma-pip-output"
+          NARRATION="At the edge of a sunny valley stood a little workshop. Pip was busy making something wonderful when he heard footsteps. His friend Luma had arrived. They waved, smiled, and greeted each other with a happy little bow. Just then, a colourful butterfly fluttered into the workshop garden. It circled Pip and landed right on the tip of his antenna. Pip froze. He did not want to scare his tiny visitor away. Luma noticed and tried very hard not to giggle. Pip crossed his eyes to look up, but the butterfly stayed perfectly still. He held his breath. He stood as quietly as a statue. Then his nose began to wiggle. Achoo! The butterfly fluttered into the air, and both friends burst into laughter. It drifted over to Luma and rested gently beside her ear. This time, Luma stayed still and smiled. After a little rest, the butterfly spread its wings and flew toward the warm golden sun. Pip and Luma waved goodbye. They had discovered that friendship can be as simple as sharing a small surprise, being gentle with a tiny visitor, and laughing together. And sometimes, the best adventures arrive on the wings of a butterfly."
+          edge-tts --voice en-US-AriaNeural --rate=+2% --text "$NARRATION" --write-media "$OUT/narration.mp3" --write-subtitles "$OUT/narration.vtt"
+          ffmpeg -y -i "$OUT/visual-60s.mp4" -i "$OUT/narration.mp3" -vf "subtitles='$OUT/narration.vtt':force_style='FontName=DejaVu Sans,FontSize=22,Outline=2,Shadow=1,Alignment=2,MarginV=58'" -map 0:v:0 -map 1:a:0 -c:v libx264 -preset medium -crf 19 -pix_fmt yuv420p -af apad -c:a aac -b:a 160k -shortest "$OUT/Luma_and_Pip_Butterfly_60s.mp4"
+          ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,r_frame_rate -of json "$OUT/Luma_and_Pip_Butterfly_60s.mp4" | tee "$OUT/metadata.json"
+          ffmpeg -y -i "$OUT/Luma_and_Pip_Butterfly_60s.mp4" -vf "fps=1/5,scale=480:-1,tile=3x4" -frames:v 1 "$OUT/contact-sheet.jpg"
+
+      - name: Upload cartoon and review assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: Cel-Studio-Luma-Pip-Butterfly-60s
+          path: production/cartoon/luma-pip-output/
+          if-no-files-found: error
+          retention-days: 14
