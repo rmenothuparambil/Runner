@@ -114,7 +114,7 @@ priv fn film() -> bloodshot.Scene<Milo> fails { bloodshot.Error } {
     let _ = seq.beat("A tiny seed, a very big dream")
     seq.seek(bloodshot.ms(3000))
     let _ = seq.beat("Milo finds a moon seed")
-    seq.seek(bloodshot.ms(3000))
+    seq.seek(bloodshot.ms(6000))
     let _ = seq.beat("He plants it in the warm earth")
     seq.seek(bloodshot.ms(9000))
     let _ = seq.beat("A green shoot reaches for the moon")
