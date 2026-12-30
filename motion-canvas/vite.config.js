@@ -1,4 +1,8 @@
 import {defineConfig} from 'vite';
-import motionCanvas from '@motion-canvas/vite-plugin';
-const plugin = typeof motionCanvas === 'function' ? motionCanvas : motionCanvas.default;
-export default defineConfig({plugins: plugin({project:'./src/project.js'})});
+import {createRequire} from 'node:module';
+const require = createRequire(import.meta.url);
+const motionCanvasModule = require('@motion-canvas/vite-plugin');
+const motionCanvas = motionCanvasModule.default || motionCanvasModule;
+export default defineConfig({
+  plugins: [motionCanvas({project:'./src/project.js'})],
+});
