@@ -1,4 +1,4 @@
-name: Bloodshot - Milo extended 60-second film
+name: Bloodshot - Milo extended 30-second film
 
 on:
   push:
@@ -99,7 +99,7 @@ jobs:
           ./scripts/bloodshot build milo
           ./target/milo --lint --json
 
-      - name: Render sixty-second Milo story
+      - name: Render thirty-second Milo story
         timeout-minutes: 170
         working-directory: bloodshot-engine
         env:
@@ -108,10 +108,10 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p target/bloodshot-milo-long
-          ./target/milo --render target/bloodshot-milo-long/Bloodshot_Milo_Moonlight_Garden_60s.mp4 --size 960x540 --scale 1
-          test -s target/bloodshot-milo-long/Bloodshot_Milo_Moonlight_Garden_60s.mp4
-          ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,r_frame_rate -of json target/bloodshot-milo-long/Bloodshot_Milo_Moonlight_Garden_60s.mp4 | tee target/bloodshot-milo-long/metadata.json
-          ffmpeg -y -i target/bloodshot-milo-long/Bloodshot_Milo_Moonlight_Garden_60s.mp4 -vf "fps=1,scale=480:-1,tile=4x2" -frames:v 1 target/bloodshot-milo-long/contact-sheet.jpg
+          ./target/milo --render target/bloodshot-milo-long/Bloodshot_Milo_Moonlight_Garden_30s.mp4 --size 960x540 --scale 1
+          test -s target/bloodshot-milo-long/Bloodshot_Milo_Moonlight_Garden_30s.mp4
+          ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,r_frame_rate -of json target/bloodshot-milo-long/Bloodshot_Milo_Moonlight_Garden_30s.mp4 | tee target/bloodshot-milo-long/metadata.json
+          ffmpeg -y -i target/bloodshot-milo-long/Bloodshot_Milo_Moonlight_Garden_30s.mp4 -vf "fps=1,scale=480:-1,tile=4x2" -frames:v 1 target/bloodshot-milo-long/contact-sheet.jpg
 
       - name: Add English narration and timed subtitles
         working-directory: bloodshot-engine
@@ -119,19 +119,19 @@ jobs:
           set -euo pipefail
           python -m pip install --upgrade edge-tts
           mkdir -p target/bloodshot-milo-long
-          NARRATION="Milo loved the little garden beside his home. One evening, he found a tiny seed near the path. He wondered what it might become. He filled a pot with soft earth, planted the seed and gave it a little water. Then he waited. The next morning, nothing had changed. Milo did not give up. Each day he cared for the pot and placed it where the moonlight could shine. At last, a small green shoot appeared. It stretched upward, and two bright leaves opened. Milo watched as the stem grew taller. One quiet night, the petals began to unfold. A beautiful moonflower opened beneath the stars. Milo smiled and waved hello. He learned that wonderful things take time. With patience, kindness and a little care, even the smallest seed can grow into something amazing."
+          NARRATION="Milo found a tiny seed in his garden. He planted it, watered it and waited. The next morning, nothing had changed. But Milo cared for it every day. Soon, a green shoot reached for the moonlight. One quiet night, a beautiful moonflower opened beneath the stars. Milo smiled. He learned that with patience and kindness, small things can grow into something wonderful."
           edge-tts --voice en-US-AriaNeural --rate=+5% --text "$NARRATION" --write-media target/bloodshot-milo-long/narration.mp3 --write-subtitles target/bloodshot-milo-long/narration.vtt
-          ffmpeg -y -i target/bloodshot-milo-long/Bloodshot_Milo_Moonlight_Garden_60s.mp4 -i target/bloodshot-milo-long/narration.mp3 \
+          ffmpeg -y -i target/bloodshot-milo-long/Bloodshot_Milo_Moonlight_Garden_30s.mp4 -i target/bloodshot-milo-long/narration.mp3 \
             -vf "subtitles=target/bloodshot-milo-long/narration.vtt:force_style='FontName=DejaVu Sans,FontSize=22,Outline=2,Shadow=1,Alignment=2,MarginV=54'" \
             -map 0:v:0 -map 1:a:0 -c:v libx264 -preset medium -crf 19 -pix_fmt yuv420p \
-            -af apad -c:a aac -b:a 160k -shortest target/bloodshot-milo-long/Bloodshot_Milo_Moonlight_Garden_60s_Voiced.mp4
-          ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,r_frame_rate -of json target/bloodshot-milo-long/Bloodshot_Milo_Moonlight_Garden_60s_Voiced.mp4 | tee target/bloodshot-milo-long/voiced-metadata.json
-          ffmpeg -y -i target/bloodshot-milo-long/Bloodshot_Milo_Moonlight_Garden_60s_Voiced.mp4 -vf "fps=1,scale=480:-1,tile=4x4" -frames:v 1 target/bloodshot-milo-long/voiced-contact-sheet.jpg
+            -af apad -c:a aac -b:a 160k -shortest target/bloodshot-milo-long/Bloodshot_Milo_Moonlight_Garden_30s_Voiced.mp4
+          ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,r_frame_rate -of json target/bloodshot-milo-long/Bloodshot_Milo_Moonlight_Garden_30s_Voiced.mp4 | tee target/bloodshot-milo-long/voiced-metadata.json
+          ffmpeg -y -i target/bloodshot-milo-long/Bloodshot_Milo_Moonlight_Garden_30s_Voiced.mp4 -vf "fps=1,scale=480:-1,tile=4x4" -frames:v 1 target/bloodshot-milo-long/voiced-contact-sheet.jpg
 
       - name: Upload voiced Milo short and preview sheet
         uses: actions/upload-artifact@v4
         with:
-          name: Bloodshot-Milo-Moonlight-Garden-60s
+          name: Bloodshot-Milo-Moonlight-Garden-30s
           path: bloodshot-engine/target/bloodshot-milo-long/
           if-no-files-found: error
           retention-days: 14
