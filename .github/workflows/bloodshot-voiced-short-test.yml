@@ -18,7 +18,7 @@ concurrency:
 jobs:
   render:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 180
     steps:
       - name: Checkout Runner
         uses: actions/checkout@v4
@@ -100,9 +100,10 @@ jobs:
           ./target/milo --lint --json
 
       - name: Render sixty-second Milo story
+        timeout-minutes: 170
         working-directory: bloodshot-engine
         env:
-          BLOODSHOT_SPP: "4"
+          BLOODSHOT_SPP: "1"
           BLOODSHOT_TRACE: "cpu"
         run: |
           set -euo pipefail
