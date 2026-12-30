@@ -45,7 +45,7 @@ priv fn expose(r: Milo, mut s: bloodshot.Scene3D, cam: bloodshot.Camera3D, t: f3
     let black = bloodshot.Material3D { albedo: v(0.018, 0.022, 0.035), roughness: 0.22 }
     let dark = bloodshot.Material3D { albedo: v(0.025, 0.035, 0.055), roughness: 0.8 }
 
-    let grow = ui.clamp01((t - bloodshot.secs(bloodshot.ms(2000))) / bloodshot.secs(bloodshot.ms(2000)))
+    let grow = ui.clamp01((t - bloodshot.secs(bloodshot.ms(2000))) / bloodshot.secs(bloodshot.ms(4000)))
     let bloom_in = ui.clamp01((t - bloodshot.secs(bloodshot.ms(3500))) / bloodshot.secs(bloodshot.ms(2000)))
     let wave = ui.clamp01((t - bloodshot.secs(bloodshot.ms(8000))) / bloodshot.secs(bloodshot.ms(2000)))
     let flower_y = 0.78 + 1.12*grow
@@ -111,17 +111,13 @@ priv fn film() -> bloodshot.Scene<Milo> fails { bloodshot.Error } {
         card: g.add(bloodshot.Mesh3D.panel())
     }
     let seq = bloodshot.Seq.new()
-    let _ = seq.beat("A tiny seed, a very big dream")
+    let _ = seq.beat("A seed wakes beneath the moon")
+    seq.seek(bloodshot.ms(2500))
+    let _ = seq.beat("Milo plants a golden seed")
     seq.seek(bloodshot.ms(5000))
-    let _ = seq.beat("Milo finds a moon seed")
-    seq.seek(bloodshot.ms(10000))
-    let _ = seq.beat("He plants it in the warm earth")
-    seq.seek(bloodshot.ms(15000))
-    let _ = seq.beat("A green shoot reaches for the moon")
-    seq.seek(bloodshot.ms(20000))
-    let _ = seq.beat("A moonflower opens its petals")
-    seq.seek(bloodshot.ms(8000))
-    let _ = seq.beat("Milo waves hello to his new friend")
+    let _ = seq.beat("A bright green shoot bursts upward")
+    seq.seek(bloodshot.ms(7500))
+    let _ = seq.beat("A moonflower opens; Milo leaps with joy")
     seq.seek(bloodshot.ms(10000))
     bloodshot.Scene<Milo> {
         title: "Milo's Moonlight Garden", duration_ns: bloodshot.ms(10000)
