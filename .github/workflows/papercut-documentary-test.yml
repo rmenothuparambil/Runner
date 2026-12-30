@@ -1,8 +1,8 @@
-name: Papercut documentary - Pale Blue Dot
+name: Papercut documentary - Pale Blue Dot extended
 
 on:
   push:
-    branches: [papercut-pale-blue-dot-doc-test]
+    branches: [papercut-pale-blue-dot-long-film]
     paths:
       - ".github/workflows/papercut-documentary-test.yml"
       - "production/papercut/**"
@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: papercut-pale-blue-dot-${{ github.ref }}
+  group: papercut-pale-blue-dot-long-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -81,7 +81,7 @@ jobs:
       - name: Upload documentary preview
         uses: actions/upload-artifact@v4
         with:
-          name: Papercut-Pale-Blue-Dot-Documentary
+          name: Papercut-Pale-Blue-Dot-Extended
           path: production/papercut/output/
           if-no-files-found: error
           retention-days: 14
