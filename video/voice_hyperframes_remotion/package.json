@@ -1,0 +1,1 @@
+{"name":"sorynth-20s-integrated-test","private":true,"version":"1.0.0","scripts":{"render":"remotion render src/index.jsx StoryIntro ../../output/remotion_intro.mp4 --codec h264"},"dependencies":{"@remotion/cli":"^4.0.350","@remotion/renderer":"^4.0.350","remotion":"^4.0.350","react":"^19.1.0","react-dom":"^19.1.0"}}
