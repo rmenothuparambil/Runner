@@ -69,19 +69,19 @@ jobs:
         working-directory: papercut-skill
         run: |
           set -euo pipefail
-          test -s last-picture-of-home-extended.mp4
-          ffprobe -v error -show_entries format=duration:stream=codec_name,width,height,r_frame_rate -of json last-picture-of-home-extended.mp4 | tee render-metadata.json
+          test -s last-picture-of-home-60s.mp4
+          ffprobe -v error -show_entries format=duration:stream=codec_name,width,height,r_frame_rate -of json last-picture-of-home-60s.mp4 | tee render-metadata.json
           mkdir -p "$GITHUB_WORKSPACE/production/papercut/output/snaps"
-          cp last-picture-of-home-extended.mp4 "$GITHUB_WORKSPACE/production/papercut/output/"
+          cp last-picture-of-home-60s.mp4 "$GITHUB_WORKSPACE/production/papercut/output/"
           cp pieces.jpg "$GITHUB_WORKSPACE/production/papercut/output/" || true
           cp render-metadata.json "$GITHUB_WORKSPACE/production/papercut/output/"
           cp -r snaps "$GITHUB_WORKSPACE/production/papercut/output/" || true
-          ffmpeg -y -i last-picture-of-home-extended.mp4 -vf "fps=1/4,scale=360:-1,tile=3x4" -frames:v 1 "$GITHUB_WORKSPACE/production/papercut/output/contact-sheet.jpg"
+          ffmpeg -y -i last-picture-of-home-60s.mp4 -vf "fps=1/4,scale=360:-1,tile=3x4" -frames:v 1 "$GITHUB_WORKSPACE/production/papercut/output/contact-sheet.jpg"
 
       - name: Upload documentary preview
         uses: actions/upload-artifact@v4
         with:
-          name: Papercut-Pale-Blue-Dot-Extended
+          name: Papercut-Pale-Blue-Dot-60s
           path: production/papercut/output/
           if-no-files-found: error
           retention-days: 14
