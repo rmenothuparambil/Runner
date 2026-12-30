@@ -1,8 +1,8 @@
-name: Stickman clone - 30 second episode
+name: Stickman clone - 2 minute story film
 
 on:
   push:
-    branches: [stickman-clone-test]
+    branches: [stickman-two-minute-film]
     paths:
       - ".github/workflows/stickman-clone-test.yml"
       - "production/stickman/**"
@@ -12,13 +12,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: stickman-clone-${{ github.ref }}
+  group: stickman-two-minute-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   render:
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 60
     steps:
       - name: Checkout Runner branch
         uses: actions/checkout@v4
@@ -35,7 +35,7 @@ jobs:
           echo "Cloned stickman engine at $(git rev-parse --short HEAD)"
           npm install --omit=dev
 
-      - name: Start renderer and submit a no-API 30-second story
+      - name: Start renderer and submit a no-API 2-minute story
         working-directory: stickman-engine
         run: |
           set -euo pipefail
@@ -48,24 +48,30 @@ jobs:
           cat health.json
           cat > storyboard.json <<'JSON'
           {
-            "title": "Sam Learns to Help",
-            "episode": 1,
+            "title": "The Little Light - A Stickman Story",
+            "episode": 2,
             "characters": [{"name":"Sam","description":"A friendly black-line stickman with a round white head","voice":"male"}],
-            "summary": "Sam learns that small acts of kindness make a big difference.",
+            "summary": "During a storm, Sam helps a frightened younger friend find courage, gathers neighbours, and brings light back to their dark little town. A complete story about courage, teamwork and kindness.",
             "scenes": [
-              {"scene":1,"duration":5,"visual":"Sam sees a friend drop a stack of books in a sunny schoolyard.","action":"Sam notices the books scattered on the ground.","dialogue":"Oh! Your books fell. I can help you."},
-              {"scene":2,"duration":5,"visual":"Sam walks over and kneels to pick up the colourful books.","action":"Sam carefully gathers the books one by one.","dialogue":"Let us pick them up together."},
-              {"scene":3,"duration":5,"visual":"Sam hands the books back to his smiling friend.","action":"His friend accepts the books with a grateful smile.","dialogue":"Thank you, Sam. That was kind."},
-              {"scene":4,"duration":5,"visual":"Sam notices another friend sitting alone beside a tree.","action":"Sam waves and invites the friend to join the game.","dialogue":"Would you like to play with us?"},
-              {"scene":5,"duration":5,"visual":"The friends play together happily in the schoolyard.","action":"Everyone takes turns and shares the ball.","dialogue":"Sharing makes the game more fun!"},
-              {"scene":6,"duration":5,"visual":"Sam waves to the audience beneath a bright cheerful sky.","action":"Sam smiles as the friends walk home together.","dialogue":"A little help can make someone's day. Be kind!"}
+              {"scene":1,"duration":10,"visual":"A peaceful little town glows beneath a golden sunset. Sam walks home carrying a tiny paper lantern.","action":"Sam hums happily and notices the first raindrops.","dialogue":"What a lovely evening. I should get home before the rain."},
+              {"scene":2,"duration":10,"visual":"Dark clouds gather. Wind blows leaves across the street as the rain begins.","action":"Sam protects the lantern and hurries beneath a shop awning.","dialogue":"Oh! This storm came so quickly."},
+              {"scene":3,"duration":10,"visual":"A small stickman named Pip stands alone near a puddle. A loud thunderclap makes Pip tremble.","action":"Pip looks around for help while rain pours down.","dialogue":"I can't find my way home. I'm scared!"},
+              {"scene":4,"duration":10,"visual":"Sam spots Pip and gently approaches, keeping a friendly distance.","action":"Sam kneels to Pip's height and offers a reassuring smile.","dialogue":"Hi, I'm Sam. You're not alone. We can figure this out together."},
+              {"scene":5,"duration":10,"visual":"Sam opens his lantern. Its little warm light shines between the two friends.","action":"Pip takes a slow breath and begins to feel calmer.","dialogue":"Thank you. The light makes the dark feel less scary."},
+              {"scene":6,"duration":10,"visual":"They try to cross the street, but a fallen branch blocks the footpath.","action":"Sam studies the branch and looks for a safe way around.","dialogue":"We shouldn't climb over it. Let's find a safer path."},
+              {"scene":7,"duration":10,"visual":"Sam guides Pip to a nearby community hall where neighbours are gathering.","action":"Inside, neighbours listen as Sam explains the blocked path and Pip's problem.","dialogue":"Everyone, Pip needs help getting home. And the path is blocked."},
+              {"scene":8,"duration":10,"visual":"The neighbours bring torches, umbrellas and a small tool kit. Everyone gets a helpful task.","action":"Sam and two neighbours carefully move small twigs while an adult handles the heavy branch.","dialogue":"When we all help, a big problem becomes smaller."},
+              {"scene":9,"duration":10,"visual":"A neighbour recognises Pip's house across the little bridge. The rain begins to soften.","action":"Pip points excitedly toward a familiar blue-roofed house.","dialogue":"That's my home! I can see it from here!"},
+              {"scene":10,"duration":10,"visual":"The group walks together under umbrellas. Sam holds the lantern high to light the path.","action":"Pip walks safely beside Sam while neighbours make sure the way is clear.","dialogue":"I feel brave now because we're together."},
+              {"scene":11,"duration":10,"visual":"Pip reaches the front door. A relieved family member welcomes Pip with a warm hug.","action":"Pip turns back and waves gratefully to Sam and the neighbours.","dialogue":"Thank you for helping me. I'll remember this night."},
+              {"scene":12,"duration":10,"visual":"The storm clears. The town glows with little lanterns in windows. Sam and Pip wave beneath the stars.","action":"Sam smiles at the audience as the neighbours celebrate together.","dialogue":"Courage can begin with one kind friend. And teamwork can light the way for everyone."}
             ]
           }
           JSON
           response=$(curl -fsS -X POST http://127.0.0.1:8080/api/render -H 'Content-Type: application/json' --data-binary @storyboard.json)
           echo "$response" | tee render-response.json
           job_id=$(python3 -c 'import json;print(json.load(open("render-response.json"))["jobId"])')
-          for i in $(seq 1 150); do
+          for i in $(seq 1 300); do
             curl -fsS "http://127.0.0.1:8080/api/render/$job_id" -o job.json
             cat job.json
             status=$(python3 -c 'import json;print(json.load(open("job.json"))["status"])')
@@ -75,14 +81,14 @@ jobs:
           done
           test "$status" = "completed"
           mkdir -p ../stickman-output
-          cp output/*.mp4 ../stickman-output/Stickman_Sam_Learns_To_Help_30s.mp4
+          cp output/*.mp4 ../stickman-output/Stickman_The_Little_Light_2min.mp4
           ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,r_frame_rate -of json ../stickman-output/Stickman_Sam_Learns_To_Help_30s.mp4 | tee ../stickman-output/metadata.json
-          ffmpeg -y -i ../stickman-output/Stickman_Sam_Learns_To_Help_30s.mp4 -vf "fps=1,scale=360:-1,tile=3x2" -frames:v 1 ../stickman-output/contact-sheet.jpg
+          ffmpeg -y -i ../stickman-output/Stickman_Sam_Learns_To_Help_30s.mp4 -vf "fps=1/5,scale=360:-1,tile=4x3" -frames:v 1 ../stickman-output/contact-sheet.jpg
 
-      - name: Upload 30-second Stickman episode
+      - name: Upload 2-minute Stickman story
         uses: actions/upload-artifact@v4
         with:
-          name: Stickman-Sam-30s
+          name: Stickman-The-Little-Light-2min
           path: stickman-output/
           if-no-files-found: error
           retention-days: 14
