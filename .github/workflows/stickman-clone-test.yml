@@ -1,0 +1,88 @@
+name: Stickman clone - 30 second episode
+
+on:
+  push:
+    branches: [stickman-clone-test]
+    paths:
+      - ".github/workflows/stickman-clone-test.yml"
+      - "production/stickman/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stickman-clone-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Checkout Runner branch
+        uses: actions/checkout@v4
+
+      - name: Install rendering tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg librsvg2-bin espeak-ng
+
+      - name: Clone the Stickman Series Factory
+        run: |
+          git clone --depth 1 https://github.com/ajaach4-lgtm/ai-stickman-series-factory.git stickman-engine
+          cd stickman-engine
+          echo "Cloned stickman engine at $(git rev-parse --short HEAD)"
+          npm install --omit=dev
+
+      - name: Start renderer and submit a no-API 30-second story
+        working-directory: stickman-engine
+        run: |
+          set -euo pipefail
+          PORT=8080 node server.js > server.log 2>&1 &
+          echo $! > server.pid
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8080/api/health > health.json; then break; fi
+            sleep 2
+          done
+          cat health.json
+          cat > storyboard.json <<'JSON'
+          {
+            "title": "Sam Learns to Help",
+            "episode": 1,
+            "characters": [{"name":"Sam","description":"A friendly black-line stickman with a round white head","voice":"male"}],
+            "summary": "Sam learns that small acts of kindness make a big difference.",
+            "scenes": [
+              {"scene":1,"duration":5,"visual":"Sam sees a friend drop a stack of books in a sunny schoolyard.","action":"Sam notices the books scattered on the ground.","dialogue":"Oh! Your books fell. I can help you."},
+              {"scene":2,"duration":5,"visual":"Sam walks over and kneels to pick up the colourful books.","action":"Sam carefully gathers the books one by one.","dialogue":"Let us pick them up together."},
+              {"scene":3,"duration":5,"visual":"Sam hands the books back to his smiling friend.","action":"His friend accepts the books with a grateful smile.","dialogue":"Thank you, Sam. That was kind."},
+              {"scene":4,"duration":5,"visual":"Sam notices another friend sitting alone beside a tree.","action":"Sam waves and invites the friend to join the game.","dialogue":"Would you like to play with us?"},
+              {"scene":5,"duration":5,"visual":"The friends play together happily in the schoolyard.","action":"Everyone takes turns and shares the ball.","dialogue":"Sharing makes the game more fun!"},
+              {"scene":6,"duration":5,"visual":"Sam waves to the audience beneath a bright cheerful sky.","action":"Sam smiles as the friends walk home together.","dialogue":"A little help can make someone's day. Be kind!"}
+            ]
+          }
+          JSON
+          response=$(curl -fsS -X POST http://127.0.0.1:8080/api/render -H 'Content-Type: application/json' --data-binary @storyboard.json)
+          echo "$response" | tee render-response.json
+          job_id=$(python3 -c 'import json;print(json.load(open("render-response.json"))["jobId"])')
+          for i in $(seq 1 150); do
+            curl -fsS "http://127.0.0.1:8080/api/render/$job_id" -o job.json
+            cat job.json
+            status=$(python3 -c 'import json;print(json.load(open("job.json"))["status"])')
+            [ "$status" = "completed" ] && break
+            [ "$status" = "failed" ] && { cat job.json; exit 1; }
+            sleep 4
+          done
+          test "$status" = "completed"
+          mkdir -p ../stickman-output
+          cp output/*.mp4 ../stickman-output/Stickman_Sam_Learns_To_Help_30s.mp4
+          ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,r_frame_rate -of json ../stickman-output/Stickman_Sam_Learns_To_Help_30s.mp4 | tee ../stickman-output/metadata.json
+          ffmpeg -y -i ../stickman-output/Stickman_Sam_Learns_To_Help_30s.mp4 -vf "fps=1,scale=360:-1,tile=3x2" -frames:v 1 ../stickman-output/contact-sheet.jpg
+
+      - name: Upload 30-second Stickman episode
+        uses: actions/upload-artifact@v4
+        with:
+          name: Stickman-Sam-30s
+          path: stickman-output/
+          if-no-files-found: error
+          retention-days: 14
