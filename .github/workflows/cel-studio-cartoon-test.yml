@@ -59,7 +59,6 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/production/cartoon/output"
           python -m celstudio.v2 compile projects/tres-osos/episodes/ep01
           python -m celstudio.v2 render projects/tres-osos/episodes/ep01/film.json --output "$GITHUB_WORKSPACE/production/cartoon/output/cartoon-visual-only.mp4" --workers 2
-          # Extend the complete puppet sequence to a longer narrated story while retaining motion.
           ffmpeg -y -i "$GITHUB_WORKSPACE/production/cartoon/output/cartoon-visual-only.mp4" -vf "setpts=2.0*PTS,fps=24" -an -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p "$GITHUB_WORKSPACE/production/cartoon/output/cartoon-visual-long.mp4"
 
       - name: Add English narration and timed subtitles
@@ -76,8 +75,8 @@ jobs:
             -map 0:v:0 -map 1:a:0 -c:v libx264 -preset medium -crf 19 -pix_fmt yuv420p \
             -af apad -c:a aac -b:a 160k -shortest \
             "$GITHUB_WORKSPACE/production/cartoon/output/Cel_Studio_Three_Bears_Extended.mp4"
-          ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,r_frame_rate -of json "$GITHUB_WORKSPACE/production/cartoon/output/Cel_Studio_Three_Bears_English.mp4" | tee "$GITHUB_WORKSPACE/production/cartoon/output/metadata.json"
-          ffmpeg -y -i "$GITHUB_WORKSPACE/production/cartoon/output/Cel_Studio_Three_Bears_English.mp4" -vf "fps=1/5,scale=480:-1,tile=3x3" -frames:v 1 "$GITHUB_WORKSPACE/production/cartoon/output/contact-sheet.jpg"
+          ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,r_frame_rate -of json "$GITHUB_WORKSPACE/production/cartoon/output/Cel_Studio_Three_Bears_Extended.mp4" | tee "$GITHUB_WORKSPACE/production/cartoon/output/metadata.json"
+          ffmpeg -y -i "$GITHUB_WORKSPACE/production/cartoon/output/Cel_Studio_Three_Bears_Extended.mp4" -vf "fps=1/5,scale=480:-1,tile=3x3" -frames:v 1 "$GITHUB_WORKSPACE/production/cartoon/output/contact-sheet.jpg"
 
       - name: Upload cartoon film and review assets
         uses: actions/upload-artifact@v4
