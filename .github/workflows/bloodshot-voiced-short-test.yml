@@ -1,8 +1,8 @@
-name: Bloodshot - Milo extended 30-second film
+name: Bloodshot - fresh 10-second motion test
 
 on:
   push:
-    branches: [bloodshot-milo-long-film]
+    branches: [bloodshot-milo-long-film, bloodshot-motion-10s]
     paths:
       - ".github/workflows/bloodshot-voiced-short-test.yml"
       - "production/bloodshot/**"
@@ -107,9 +107,9 @@ jobs:
           BLOODSHOT_TRACE: "cpu"
         run: |
           set -euo pipefail
-          mkdir -p target/bloodshot-milo-long
-          ./target/milo --render target/bloodshot-milo-long/Bloodshot_Milo_Moonlight_Garden_30s.mp4 --size 960x540 --scale 1
-          test -s target/bloodshot-milo-long/Bloodshot_Milo_Moonlight_Garden_30s.mp4
+          mkdir -p target/bloodshot-milo-10s
+          ./target/milo --render target/bloodshot-milo-long/Bloodshot_Milo_Moonlight_Garden_10s.mp4 --size 960x540 --scale 1
+          test -s target/bloodshot-milo-long/Bloodshot_Milo_Moonlight_Garden_10s.mp4
           ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,r_frame_rate -of json target/bloodshot-milo-long/Bloodshot_Milo_Moonlight_Garden_30s.mp4 | tee target/bloodshot-milo-long/metadata.json
           ffmpeg -y -i target/bloodshot-milo-long/Bloodshot_Milo_Moonlight_Garden_30s.mp4 -vf "fps=1,scale=480:-1,tile=4x2" -frames:v 1 target/bloodshot-milo-long/contact-sheet.jpg
 
@@ -119,19 +119,19 @@ jobs:
           set -euo pipefail
           python -m pip install --upgrade edge-tts
           mkdir -p target/bloodshot-milo-long
-          NARRATION="Milo found a tiny seed in his garden. He planted it, watered it and waited. The next morning, nothing had changed. But Milo cared for it every day. Soon, a green shoot reached for the moonlight. One quiet night, a beautiful moonflower opened beneath the stars. Milo smiled. He learned that with patience and kindness, small things can grow into something wonderful."
+          NARRATION="Milo races into the moonlit garden. A golden seed trembles in his hand. He plants it, and a green shoot springs upward. Petals unfold in a burst of light. Milo spins, leaps and waves as the flower sways in the breeze."
           edge-tts --voice en-US-AriaNeural --rate=+5% --text "$NARRATION" --write-media target/bloodshot-milo-long/narration.mp3 --write-subtitles target/bloodshot-milo-long/narration.vtt
           ffmpeg -y -i target/bloodshot-milo-long/Bloodshot_Milo_Moonlight_Garden_30s.mp4 -i target/bloodshot-milo-long/narration.mp3 \
             -vf "subtitles=target/bloodshot-milo-long/narration.vtt:force_style='FontName=DejaVu Sans,FontSize=22,Outline=2,Shadow=1,Alignment=2,MarginV=54'" \
             -map 0:v:0 -map 1:a:0 -c:v libx264 -preset medium -crf 19 -pix_fmt yuv420p \
-            -af apad -c:a aac -b:a 160k -shortest target/bloodshot-milo-long/Bloodshot_Milo_Moonlight_Garden_30s_Voiced.mp4
+            -af apad -c:a aac -b:a 160k -shortest target/bloodshot-milo-long/Bloodshot_Milo_Moonlight_Garden_10s_Voiced.mp4
           ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,r_frame_rate -of json target/bloodshot-milo-long/Bloodshot_Milo_Moonlight_Garden_30s_Voiced.mp4 | tee target/bloodshot-milo-long/voiced-metadata.json
           ffmpeg -y -i target/bloodshot-milo-long/Bloodshot_Milo_Moonlight_Garden_30s_Voiced.mp4 -vf "fps=1,scale=480:-1,tile=4x4" -frames:v 1 target/bloodshot-milo-long/voiced-contact-sheet.jpg
 
       - name: Upload voiced Milo short and preview sheet
         uses: actions/upload-artifact@v4
         with:
-          name: Bloodshot-Milo-Moonlight-Garden-30s
+          name: Bloodshot-Milo-Moonlight-Garden-10s
           path: bloodshot-engine/target/bloodshot-milo-long/
           if-no-files-found: error
           retention-days: 14
