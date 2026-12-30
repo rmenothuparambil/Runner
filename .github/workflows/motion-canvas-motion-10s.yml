@@ -1,0 +1,22 @@
+name: Motion Canvas — scene build check
+on:
+  push:
+    branches: [motion-canvas-motion-10s]
+    paths: ["motion-canvas/**", ".github/workflows/motion-canvas-motion-10s.yml"]
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: motion-canvas
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "22", cache: "npm", cache-dependency-path: "motion-canvas/package.json"}
+      - run: npm install
+      - run: npm run build
+      - name: Report render limitation
+        run: echo "Scene bundle verified. Motion Canvas MP4 export is editor-driven; no official headless CLI export is documented upstream."
