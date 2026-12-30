@@ -1,29 +1,143 @@
 {
-  "title": "The First Computer Bug",
-  "slug": "first-computer-bug",
+  "title": "The Last Picture of Home",
+  "slug": "last-picture-of-home",
   "format": "9:16",
   "voice": "af_heart",
-  "speed": 1.0,
+  "speed": 0.96,
   "music": "bed",
   "images": {
-    "tape": {"commons": "File:First Computer Bug, 1947.jpg", "crop": [0.115, 0.535, 0.45, 0.715], "cut": false, "accent": "mustard", "size": 1100, "dots": false},
-    "line": {"commons": "File:First Computer Bug, 1947.jpg", "crop": [0.13, 0.69, 0.79, 0.785], "cut": false, "accent": null, "size": 1200, "dots": false},
-    "page": {"commons": "File:First Computer Bug, 1947.jpg", "cut": false, "accent": "red", "size": 1200, "dots": false},
-    "hopper": {"commons": "File:Commodore Grace M. Hopper, USN (covered) head and shoulders crop.jpg", "cut": true, "accent": "red"},
-    "edison": {"commons": "File:Portrait of Thomas Edison. (409fa731e3364ed99012ccedfdce3e28).jpg", "cut": true, "accent": "teal"}
+    "probe": {
+      "commons": "File:Voyager spacecraft.jpg",
+      "cut": true,
+      "accent": "teal",
+      "size": 1400,
+      "dots": false
+    },
+    "launch": {
+      "commons": "File:Voyager 1 Launch.jpg",
+      "cut": false,
+      "accent": "mustard",
+      "size": 1400,
+      "dots": false
+    },
+    "earthmoon": {
+      "commons": "File:GPN-2002-000202.jpg",
+      "cut": false,
+      "accent": "blue",
+      "size": 1300,
+      "dots": false
+    },
+    "dot": {
+      "commons": "File:PaleBlueDot.jpg",
+      "cut": false,
+      "accent": "mustard",
+      "size": 1400,
+      "dots": false
+    },
+    "path": {
+      "commons": "File:Pale blue dot feb14 1990 voyager-path.png",
+      "cut": false,
+      "accent": "red",
+      "size": 1400,
+      "dots": false
+    }
   },
   "beats": [
-    {"say": "September ninth, 1947. Harvard University.", "kind": "document", "bg": "mustard", "head": "OPERATIONS LOG", "lines": ["DATE: 9 SEPT 1947", "MACHINE: MARK II", "STATUS: RUNNING"], "label": "09.09.1947"},
-    {"say": "One of the world's early computers begins making errors.", "kind": "number", "bg": "red", "number": "ERRORS", "sub": "MARK II"},
-    {"say": "The team opens the machine and checks its relays, one by one.", "kind": "timeline", "bg": "teal", "dates": ["#68", "#69", "#70", "#71"], "active": 2, "label": "PANEL F"},
-    {"say": "In relay number seventy, they find the cause.", "kind": "number", "bg": "navy", "number": "#70", "stamp": "FOUND", "scraps": 3},
-    {"say": "A moth.", "kind": "photo", "bg": "newsprint", "photo": "tape", "label": "A MOTH", "burst": true, "burst_color": "mustard"},
-    {"say": "They tape it into the logbook, recording the discovery.", "kind": "photo", "bg": "kraft", "photo": "page", "tag": "THE REAL LOGBOOK PAGE"},
-    {"say": "The logbook describes it as the first actual case of a bug being found.", "kind": "photo", "bg": "mustard", "photo": "line", "label": "THE NOTE", "stamp": "1947", "stamp_on": "found"},
-    {"say": "Grace Hopper later helped popularise the story.", "kind": "hero", "bg": "red", "hero": "hopper", "label": "GRACE HOPPER", "tag": "U.S. NAVY", "burst": true},
-    {"say": "But engineers were already using the word bug for technical faults in the nineteenth century.", "kind": "timeline", "bg": "teal", "dates": ["1878", "1947", "TODAY"], "active": 0, "hero": "edison", "label": "EDISON"},
-    {"say": "The moth made the word unforgettable.", "kind": "hero", "bg": "newsprint", "hero": "tape", "circle": true, "label": "LITERALLY"},
-    {"say": "The logbook page is preserved by the Smithsonian.", "kind": "photo", "bg": "navy", "photo": "page", "stamp": "SMITHSONIAN", "stamp_on": "Smithsonian"},
-    {"say": "The story became a legend of computing.", "kind": "number", "bg": "red", "number": "1947", "sub": "A BUG IN THE MACHINE"}
+    {
+      "say": "In nineteen ninety, a spacecraft billions of kilometres from home did something extraordinary. It turned around.",
+      "kind": "document",
+      "bg": "navy",
+      "head": "A MESSAGE FROM DEEP SPACE",
+      "lines": [
+        "MISSION: VOYAGER 1",
+        "DATE: FEBRUARY 14, 1990",
+        "DISTANCE: 6 BILLION KM"
+      ],
+      "label": "THE LAST PORTRAIT"
+    },
+    {
+      "say": "Voyager One had left Earth in nineteen seventy-seven, carrying a golden record and a camera built for another world.",
+      "kind": "photo",
+      "bg": "mustard",
+      "photo": "launch",
+      "label": "1977 · LIFTOFF",
+      "tag": "NASA / JPL"
+    },
+    {
+      "say": "It flew past Jupiter, then Saturn, sending home views no human had ever seen up close.",
+      "kind": "hero",
+      "bg": "teal",
+      "hero": "probe",
+      "label": "VOYAGER 1",
+      "tag": "A ROBOT EXPLORER"
+    },
+    {
+      "say": "Years later, mission scientist Carl Sagan urged the team to point the camera back toward the place it came from.",
+      "kind": "document",
+      "bg": "red",
+      "head": "ONE LAST REQUEST",
+      "lines": [
+        "TURN THE CAMERA AROUND",
+        "LOOK BACK TOWARD HOME",
+        "TAKE A FAMILY PORTRAIT"
+      ],
+      "label": "THE IDEA"
+    },
+    {
+      "say": "The spacecraft captured a family portrait of the solar system: a mosaic of sixty images.",
+      "kind": "timeline",
+      "bg": "teal",
+      "dates": [
+        "JUPITER",
+        "SATURN",
+        "HOME"
+      ],
+      "active": 2,
+      "label": "THE FAMILY PORTRAIT"
+    },
+    {
+      "say": "And there, inside a ray of scattered sunlight, was Earth. Not a blue marble. A tiny speck.",
+      "kind": "photo",
+      "bg": "newsprint",
+      "photo": "dot",
+      "label": "THE PALE BLUE DOT",
+      "burst": true,
+      "burst_color": "mustard"
+    },
+    {
+      "say": "From that distance, our entire world was smaller than a single pixel in the camera's view.",
+      "kind": "number",
+      "bg": "navy",
+      "number": "0.12",
+      "sub": "PIXEL WIDE · EARTH"
+    },
+    {
+      "say": "The image was taken on February fourteenth. Thirty-four minutes later, Voyager switched off its cameras forever.",
+      "kind": "document",
+      "bg": "mustard",
+      "head": "THE FINAL FRAME",
+      "lines": [
+        "14 FEBRUARY 1990",
+        "CAMERA SHUTDOWN: 34 MINUTES LATER",
+        "MISSION CONTINUES"
+      ],
+      "label": "A ONE-WAY GOODBYE"
+    },
+    {
+      "say": "The probe kept travelling. The picture stayed behind, reminding us how small and shared our home really is.",
+      "kind": "photo",
+      "bg": "teal",
+      "photo": "path",
+      "label": "A DISTANT VIEW",
+      "tag": "VOYAGER 1"
+    },
+    {
+      "say": "A tiny dot. One home. And a story still travelling through space.",
+      "kind": "hero",
+      "bg": "red",
+      "hero": "dot",
+      "circle": true,
+      "label": "THE LAST PICTURE OF HOME"
+    }
   ]
 }
