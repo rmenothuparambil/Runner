@@ -22,7 +22,6 @@ for(let i=0;i<28;i++){let e=document.createElement("i");e.className="firefly";e.
 window.__timelines=window.__timelines||{};
 gsap.set("#monkey",{xPercent:-50});
 const tl=gsap.timeline({paused:true});
-tl.from("#tag",{opacity:0,x:-80,duration:1,ease:"power3.out"},0);
 tl.fromTo("#monkey",{xPercent:-50,opacity:0,y:100},{xPercent:-50,opacity:1,y:0,duration:1.1,ease:"back.out(1.5)"},.3);
 tl.from("#basket",{opacity:0,y:80,duration:.8,ease:"power2.out"},1.1);
 tl.to("#monkey",{y:-18,duration:.55,yoyo:true,repeat:13,ease:"sine.inOut"},1.4);
