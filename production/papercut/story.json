@@ -1,6 +1,6 @@
 {
-  "title": "The Last Picture of Home",
-  "slug": "last-picture-of-home",
+  "title": "The Last Picture of Home — Extended Documentary",
+  "slug": "last-picture-of-home-extended",
   "format": "9:16",
   "voice": "af_heart",
   "speed": 0.96,
@@ -44,19 +44,19 @@
   },
   "beats": [
     {
-      "say": "In nineteen ninety, a spacecraft billions of kilometres from home did something extraordinary. It turned around.",
+      "say": "In the vast dark between the stars, a small machine was carrying a message from Earth. Its name was Voyager One, and it was travelling farther than any spacecraft before it.",
       "kind": "document",
       "bg": "navy",
       "head": "A MESSAGE FROM DEEP SPACE",
       "lines": [
         "MISSION: VOYAGER 1",
-        "DATE: FEBRUARY 14, 1990",
-        "DISTANCE: 6 BILLION KM"
+        "LAUNCHED: 1977",
+        "DESTINATION: THE STARS"
       ],
       "label": "THE LAST PORTRAIT"
     },
     {
-      "say": "Voyager One had left Earth in nineteen seventy-seven, carrying a golden record and a camera built for another world.",
+      "say": "It began its journey in nineteen seventy-seven. Engineers had built it to explore the giant planets, but they also gave it something deeply human: a record of life on Earth.",
       "kind": "photo",
       "bg": "mustard",
       "photo": "launch",
@@ -64,15 +64,27 @@
       "tag": "NASA / JPL"
     },
     {
-      "say": "It flew past Jupiter, then Saturn, sending home views no human had ever seen up close.",
+      "say": "The golden record carried sounds, music, greetings and pictures. It was a small introduction to our world, sent into a future no one could predict.",
+      "kind": "document",
+      "bg": "teal",
+      "head": "A GREETING TO THE COSMOS",
+      "lines": [
+        "SOUNDS OF EARTH",
+        "MUSIC AND GREETINGS",
+        "A MESSAGE FOR TOMORROW"
+      ],
+      "label": "THE GOLDEN RECORD"
+    },
+    {
+      "say": "Voyager passed Jupiter and Saturn. Each encounter revealed strange worlds, enormous storms, rings and moons, and changed what scientists knew about our solar system.",
       "kind": "hero",
       "bg": "teal",
       "hero": "probe",
-      "label": "VOYAGER 1",
-      "tag": "A ROBOT EXPLORER"
+      "label": "A ROBOT EXPLORER",
+      "tag": "JUPITER · SATURN"
     },
     {
-      "say": "Years later, mission scientist Carl Sagan urged the team to point the camera back toward the place it came from.",
+      "say": "Then came an unusual request from scientist Carl Sagan. Before the camera was switched off to save power, could the spacecraft look back toward the place it came from?",
       "kind": "document",
       "bg": "red",
       "head": "ONE LAST REQUEST",
@@ -84,19 +96,27 @@
       "label": "THE IDEA"
     },
     {
-      "say": "The spacecraft captured a family portrait of the solar system: a mosaic of sixty images.",
+      "say": "The team knew the Sun could damage the camera if it looked directly toward it. The sequence had to be carefully planned, and the pictures would arrive long after they were taken.",
       "kind": "timeline",
       "bg": "teal",
       "dates": [
-        "JUPITER",
-        "SATURN",
-        "HOME"
+        "PLAN",
+        "TURN",
+        "TRANSMIT"
       ],
-      "active": 2,
-      "label": "THE FAMILY PORTRAIT"
+      "active": 1,
+      "label": "A CAREFUL PLAN"
     },
     {
-      "say": "And there, inside a ray of scattered sunlight, was Earth. Not a blue marble. A tiny speck.",
+      "say": "On February fourteenth, nineteen ninety, Voyager captured a family portrait of the solar system. It was a mosaic made from sixty separate images.",
+      "kind": "photo",
+      "bg": "newsprint",
+      "photo": "path",
+      "label": "THE FAMILY PORTRAIT",
+      "tag": "60 IMAGES"
+    },
+    {
+      "say": "And there, in a ray of scattered sunlight, was Earth. The world that held every person we had ever known appeared as a tiny point of light.",
       "kind": "photo",
       "bg": "newsprint",
       "photo": "dot",
@@ -105,34 +125,83 @@
       "burst_color": "mustard"
     },
     {
-      "say": "From that distance, our entire world was smaller than a single pixel in the camera's view.",
+      "say": "From billions of kilometres away, our home was barely visible. The image made the familiar feel astonishing: oceans, continents and borders could not be seen.",
       "kind": "number",
       "bg": "navy",
       "number": "0.12",
       "sub": "PIXEL WIDE · EARTH"
     },
     {
-      "say": "The image was taken on February fourteenth. Thirty-four minutes later, Voyager switched off its cameras forever.",
+      "say": "Every city, every forest, every ocean and every childhood memory was somewhere inside that little speck. The photograph offered no room for our divisions.",
+      "kind": "document",
+      "bg": "mustard",
+      "head": "EVERYTHING WE KNOW",
+      "lines": [
+        "EVERY FAMILY",
+        "EVERY GENERATION",
+        "ONE SHARED HOME"
+      ],
+      "label": "OUR PLACE"
+    },
+    {
+      "say": "The picture was taken on February fourteenth. About thirty-four minutes later, Voyager switched off its cameras forever, preserving power for the journey ahead.",
       "kind": "document",
       "bg": "mustard",
       "head": "THE FINAL FRAME",
       "lines": [
         "14 FEBRUARY 1990",
         "CAMERA SHUTDOWN: 34 MINUTES LATER",
-        "MISSION CONTINUES"
+        "THE JOURNEY CONTINUES"
       ],
       "label": "A ONE-WAY GOODBYE"
     },
     {
-      "say": "The probe kept travelling. The picture stayed behind, reminding us how small and shared our home really is.",
-      "kind": "photo",
+      "say": "The spacecraft did not turn back. It kept moving outward, carrying its quiet record beyond the planets and into the space between the stars.",
+      "kind": "hero",
       "bg": "teal",
-      "photo": "path",
-      "label": "A DISTANT VIEW",
-      "tag": "VOYAGER 1"
+      "hero": "probe",
+      "label": "STILL TRAVELLING"
     },
     {
-      "say": "A tiny dot. One home. And a story still travelling through space.",
+      "say": "Long after the image reached Earth, people continued to look at it. The photograph became a reminder that our world is precious, fragile and shared.",
+      "kind": "photo",
+      "bg": "newsprint",
+      "photo": "dot",
+      "label": "A DIFFERENT PERSPECTIVE"
+    },
+    {
+      "say": "From that distance, there are no visible national borders. There is only one small world, suspended in darkness, with all of us living together on it.",
+      "kind": "document",
+      "bg": "red",
+      "head": "NO VISIBLE BORDERS",
+      "lines": [
+        "ONE SMALL WORLD",
+        "ONE HUMAN STORY",
+        "ONE SHARED FUTURE"
+      ],
+      "label": "A SHARED HOME"
+    },
+    {
+      "say": "Voyager's message was not that humanity is insignificant. It was that this small place matters, and that caring for it is a responsibility we share.",
+      "kind": "timeline",
+      "bg": "teal",
+      "dates": [
+        "NOTICE",
+        "PROTECT",
+        "CARE"
+      ],
+      "active": 2,
+      "label": "WHAT THE IMAGE ASKS"
+    },
+    {
+      "say": "The probe continued its voyage, and the Pale Blue Dot stayed behind as a photograph and a question: what will we do with the only home we know?",
+      "kind": "photo",
+      "bg": "mustard",
+      "photo": "path",
+      "label": "A QUESTION FOR US"
+    },
+    {
+      "say": "A tiny dot in a beam of sunlight. A whole world inside it. And a story that asks every generation to look after home.",
       "kind": "hero",
       "bg": "red",
       "hero": "dot",
