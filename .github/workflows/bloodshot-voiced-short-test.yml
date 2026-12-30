@@ -36,7 +36,7 @@ jobs:
           echo "Bloodshot revision: $(git rev-parse HEAD)"
 
       - name: Install Linux build dependencies
-        timeout-minutes: 10
+        timeout-minutes: 30
         run: |
           sudo apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
