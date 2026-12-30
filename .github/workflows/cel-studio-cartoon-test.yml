@@ -75,6 +75,7 @@ jobs:
             -map 0:v:0 -map 1:a:0 -c:v libx264 -preset medium -crf 19 -pix_fmt yuv420p \
             -af apad -c:a aac -b:a 160k -shortest \
             "$GITHUB_WORKSPACE/production/cartoon/output/Cel_Studio_Three_Bears_Extended.mp4"
+          cp "$GITHUB_WORKSPACE/production/cartoon/output/Cel_Studio_Three_Bears_Extended.mp4" "$GITHUB_WORKSPACE/production/cartoon/output/Cel_Studio_Three_Bears_English.mp4"
           ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,r_frame_rate -of json "$GITHUB_WORKSPACE/production/cartoon/output/Cel_Studio_Three_Bears_Extended.mp4" | tee "$GITHUB_WORKSPACE/production/cartoon/output/metadata.json"
           ffmpeg -y -i "$GITHUB_WORKSPACE/production/cartoon/output/Cel_Studio_Three_Bears_Extended.mp4" -vf "fps=1/5,scale=480:-1,tile=3x3" -frames:v 1 "$GITHUB_WORKSPACE/production/cartoon/output/contact-sheet.jpg"
 
