@@ -4,7 +4,7 @@ on:
   push:
     branches: [bloodshot-milo-long-film]
     paths:
-      - ".github/workflows/bloodshot-milo-long-test.yml"
+      - ".github/workflows/bloodshot-voiced-short-test.yml"
       - "production/bloodshot/**"
   workflow_dispatch:
 
