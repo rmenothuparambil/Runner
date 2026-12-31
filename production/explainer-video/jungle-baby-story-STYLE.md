@@ -1,0 +1,2 @@
+# Jungle Baby Story
+Original deterministic SVG scene created for the Explainer Video renderer. Exposes window.READY, window.DUR, window.EXPLAINER_META and window.seekTo(seconds). All artwork is inline SVG with no remote dependencies.
