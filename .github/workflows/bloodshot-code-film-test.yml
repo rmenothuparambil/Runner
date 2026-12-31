@@ -106,9 +106,9 @@ jobs:
           mkdir -p target/bloodshot-preview
           ./target/milo --render target/bloodshot-preview/The_Last_Firefly_Bloodshot_Cinematic_720p.mp4 --size 1280x720 --scale 1
           test -s target/bloodshot-preview/The_Last_Firefly_Bloodshot_Cinematic_720p.mp4
-          ffprobe -v error -show_entries format=duration:stream=codec_name,width,height,r_frame_rate -of json target/bloodshot-preview/The_Last_Firefly_Bloodshot_3D.mp4 | tee target/bloodshot-preview/metadata.json
-          ffmpeg -y -i target/bloodshot-preview/The_Last_Firefly_Bloodshot_3D.mp4 -t 10 -an -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p -movflags +faststart target/bloodshot-preview/The_Last_Firefly_Bloodshot_Cinematic_silent_10s.mp4
-          ffprobe -v error -show_entries format=duration:stream=codec_name,width,height,r_frame_rate -of json target/bloodshot-preview/The_Last_Firefly_Bloodshot_silent_10s.mp4 | tee target/bloodshot-preview/silent-metadata.json
+          ffprobe -v error -show_entries format=duration:stream=codec_name,width,height,r_frame_rate -of json target/bloodshot-preview/The_Last_Firefly_Bloodshot_Cinematic_720p.mp4 | tee target/bloodshot-preview/metadata.json
+          ffmpeg -y -i target/bloodshot-preview/The_Last_Firefly_Bloodshot_Cinematic_720p.mp4 -t 10 -an -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p -movflags +faststart target/bloodshot-preview/The_Last_Firefly_Bloodshot_Cinematic_silent_10s.mp4
+          ffprobe -v error -show_entries format=duration:stream=codec_name,width,height,r_frame_rate -of json target/bloodshot-preview/The_Last_Firefly_Bloodshot_Cinematic_silent_10s.mp4 | tee target/bloodshot-preview/silent-metadata.json\n          ffmpeg -y -i target/bloodshot-preview/The_Last_Firefly_Bloodshot_Cinematic_silent_10s.mp4 -vf "fps=1/2,scale=640:-1,tile=2x3" -frames:v 1 target/bloodshot-preview/contact-sheet.jpg
 
       - name: Upload The Last Firefly Bloodshot preview and render metadata
         uses: actions/upload-artifact@v4
