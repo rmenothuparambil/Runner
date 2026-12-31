@@ -37,6 +37,6 @@ jobs:
           path: |
             nyra-character-test-silent.mp4
             render/nyra_test/frame_0001.png
+            render/nyra_test/frame_0024.png
             render/nyra_test/frame_0048.png
-            render/nyra_test/frame_0096.png
           retention-days: 14
