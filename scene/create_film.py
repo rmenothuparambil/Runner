@@ -98,7 +98,7 @@ ld=bpy.data.lights.new('rotating beacon','SPOT');lo=bpy.data.objects.new('rotati
 # translucent beam cone
 beam_mat=bpy.data.materials.new('subtle amber light beam');beam_mat.diffuse_color=(1,.48,.16,.12);beam_mat.use_nodes=True
 bp=beam_mat.node_tree.nodes.get('Principled BSDF');bp.inputs['Base Color'].default_value=(1,.45,.13,1);bp.inputs['Alpha'].default_value=.075;bp.inputs['Emission Color'].default_value=(1,.28,.06,1);bp.inputs['Emission Strength'].default_value=.4
-beam_mat.surface_render_method='DITHERED'
+beam_mat.blend_method='BLEND'
 beam=cylinder('visible beacon beam',(0,0,8.58),.15,1.0,beam_mat,48,r2=3.5);beam.rotation_euler[1]=math.radians(90);beam.location=(1.9,0,8.58)
 # rail posts around gallery
 for i in range(24):
