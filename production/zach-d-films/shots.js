@@ -81,7 +81,7 @@ function buildFireflyScene({ makeStage }) {
         m.position.set(x + Math.cos(a) * (0.28 + (i % 5) * 0.11), y + Math.sin(a * 1.3) * (0.18 + (i % 3) * 0.08), 0.2 + Math.sin(a) * 0.22);
         m.scale.setScalar(0.3 + 0.7 * (0.5 + 0.5 * Math.sin(t * 5 + i)));
       });
-      distantLights.forEach((p, i) => p.scale.setScalar(reveal * (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 4 + i))));
+      distantLights.forEach((p, i) => p.scale.setScalar(reveal * (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 4 + i)))));
       const k = easeInOut(range(t, 0, 9.7));
       place(camera, [-0.2 + 0.25 * k, 1.75 + 0.06 * Math.sin(t * 0.7), 7.6 - 1.45 * k], [0.1 + 0.2 * escape, 1.0 + 0.12 * reveal, -0.4]);
       return { dof: { focus: 7.0 - 1.1 * k, aperture: 0.0022, maxblur: 0.007 }, bloom: 0.82, exposure: 0.92 };
