@@ -69,8 +69,8 @@ jobs:
         working-directory: papercut-skill
         run: |
           set -euo pipefail
-          test -s first-computer-bug.mp4
-          ffmpeg -y -i first-computer-bug.mp4 -t 10 -an -vf "fps=30,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920" -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p -movflags +faststart The_Last_Firefly_Papercut_silent_10s.mp4
+          test -s the-last-firefly.mp4
+          ffmpeg -y -i the-last-firefly.mp4 -t 10 -an -vf "fps=30,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920" -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p -movflags +faststart The_Last_Firefly_Papercut_silent_10s.mp4
           ffprobe -v error -show_entries format=duration:stream=codec_name,width,height,r_frame_rate -of json The_Last_Firefly_Papercut_silent_10s.mp4 | tee render-metadata.json
           mkdir -p "$GITHUB_WORKSPACE/production/papercut/output/snaps"
           cp The_Last_Firefly_Papercut_silent_10s.mp4 "$GITHUB_WORKSPACE/production/papercut/output/"
