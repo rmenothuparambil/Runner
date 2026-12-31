@@ -117,6 +117,66 @@ for i in range(65):
  x=random.uniform(-5,5);y=random.uniform(-2,4)
  h=random.uniform(.18,.55)
  o=cylinder('coastal grass blade',(x,y,.95+h/2),.018,h,grass,8,r2=.004);o.rotation_euler[1]=random.uniform(-.35,.35)
+
+# HIGH-DETAIL PASS: individual weathered masonry, carved trim, ironwork and surf
+brick_a=mat('hand-cut pale granite blocks',(.43,.42,.37),.86,noise=28,bump=.24)
+brick_b=mat('alternate rain-darkened blocks',(.30,.32,.31),.78,noise=34,bump=.28)
+mortar=mat('recessed dark lime mortar',(.12,.14,.14),.95,noise=18,bump=.18)
+# Fine staggered ashlar blocks follow the tapered shaft; each has real bevelled edges.
+for course in range(19):
+ z=2.72+course*.265
+ radius=.82-(z-2.15)*(.25/5.7)
+ count=18
+ offset=(course%2)*math.pi/count
+ for k in range(count):
+  a=k*math.tau/count+offset
+  tang=.245
+  block=cube('individual staggered ashlar stone',(math.sin(a)*(radius+.018),-math.cos(a)*(radius+.018),z),(tang,.105,.225),brick_a if (k+course)%4 else brick_b,.025)
+  block.rotation_euler[2]=a
+# Carved stone foot, cornice and cap details.
+for z,r,minor in [(2.34,1.00,.10),(2.48,.94,.045),(7.70,.79,.07),(7.82,.86,.055)]:
+ cylinder('profiled carved stone moulding',(0,0,z),r,minor,stone,96)
+# Deep window reveals with projecting lintels and sills on the seaward face.
+for z in [3.55,5.45]:
+ for ang in [0,math.pi/2,math.pi,3*math.pi/2]:
+  rr=.655-(z-2.15)*.044
+  x=math.sin(ang)*rr; y=-math.cos(ang)*rr
+  for dz,ww,hh in [( .265,.23,.075),(-.265,.23,.075)]:
+   trim=cube('dressed window stone lintel and sill',(x,y,z+dz),(ww,.13,hh),stone,.035);trim.rotation_euler[2]=ang
+  for side in [-1,1]:
+   sx=x+math.cos(ang)*side*.105; sy=y+math.sin(ang)*side*.105
+   jamb=cube('window dressed side jamb',(sx,sy,z),(.07,.13,.48),brick_b,.025);jamb.rotation_euler[2]=ang
+# Lantern glazing divisions, riveted copper bands and a more substantial gallery handrail.
+for z,r in [(8.28,.91),(8.40,.91),(8.98,.91)]:
+ cylinder('continuous gallery copper rail',(0,0,z),r,.035,metal,96)
+for i in range(48):
+ a=i*math.tau/48
+ x=.90*math.sin(a);y=.90*math.cos(a)
+ uv('gallery rail brass rivet',(x,y,8.40),(.035,.035,.035),warm,12,8)
+# Small roof seams and copper standing-seam ribs.
+for i in range(16):
+ a=i*math.tau/16
+ rib=cylinder('lantern roof standing seam',(math.sin(a)*.43,math.cos(a)*.43,9.22),.014,.39,stone,8)
+ rib.rotation_euler[1]=math.radians(20)*math.cos(a)
+# More varied angular cliff strata: layered ledges and fractured exposed faces.
+ledge=mat('stratified wet cliff ledges',(.075,.095,.105),.42,.12,noise=11,bump=.32)
+for i in range(24):
+ x=random.uniform(-5.4,5.4); y=random.uniform(-1.9,3.9); z=random.uniform(.1,1.1)
+ o=uv('angular cliff outcrop',(x,y,z),(random.uniform(.35,1.0),random.uniform(.35,.85),random.uniform(.12,.32)),ledge,16,10)
+ o.rotation_euler=(random.uniform(-.3,.3),random.uniform(-.5,.5),random.random()*math.tau)
+# Foamy wave lines instead of isolated white blobs.
+for row in range(3):
+ y=-5.0-row*1.25
+ for i in range(13):
+  x=-8.0+i*1.3+random.uniform(-.25,.25)
+  crest=uv('wind-torn surf foam',(x,y+random.uniform(-.3,.3),-.02),(random.uniform(.35,.85),random.uniform(.055,.12),.035),foam,16,8)
+  crest.rotation_euler[2]=random.uniform(-.18,.18)
+# Add subtle fine-grain surface variation to the ocean through a second-scale bump.
+on=ocean.node_tree.nodes; op=on.get('Principled BSDF')
+micro=on.new('ShaderNodeTexNoise');micro.inputs['Scale'].default_value=115;micro.inputs['Detail'].default_value=3
+ob=on.new('ShaderNodeBump');ob.inputs['Strength'].default_value=.19;ob.inputs['Distance'].default_value=.035
+ocean.node_tree.links.new(micro.outputs['Fac'],ob.inputs['Height']);ocean.node_tree.links.new(ob.outputs['Normal'],op.inputs['Normal'])
+
 # lighting: cool moon fill, warm beacon, low horizon rim
 area('moonlit cloud softbox',(-7,-5,12),1800,8,(.35,.52,.78),(0,0,3))
 area('warm tower bounce',(3,-2,6),600,4,(1,.42,.19),(0,0,4))
@@ -130,7 +190,7 @@ for i in range(85):
 # cinematic cameras: wide establishing, low wave angle, lantern close-up
 bpy.ops.object.camera_add(location=(14,-22,9));cam=bpy.context.object;cam.name='cinematic camera';scene.camera=cam;cam.data.lens=48
 # keyed camera positions, three deliberate shot sizes
-shots=[(1,(14,-22,9),(0,0,4.1),48),(6,(8,-15,4.8),(0,-2,3.2),55),(11,(2.4,-8.5,9.0),(0,0,8.25),68),(15,(2.0,-7.5,8.8),(0,0,8.5),68)]
+shots=[(1,(17,-29,12.5),(0,0,4.45),38),(6,(16.5,-28,12.1),(0,0,4.45),39),(11,(15.8,-27,11.8),(0,0,4.5),40),(15,(15.2,-26,11.5),(0,0,4.55),41)]
 for f,loc,target,lens in shots:
  cam.location=loc;aim(cam,target);cam.data.lens=lens
  cam.keyframe_insert(data_path='location',frame=f);cam.keyframe_insert(data_path='rotation_euler',frame=f);cam.data.keyframe_insert(data_path='lens',frame=f)
