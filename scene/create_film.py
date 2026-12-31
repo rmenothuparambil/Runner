@@ -7,7 +7,7 @@ for d in list(bpy.data.materials): bpy.data.materials.remove(d)
 scene=bpy.context.scene
 scene.render.engine='BLENDER_EEVEE'
 scene.eevee.taa_render_samples=32
-scene.render.resolution_x=960; scene.render.resolution_y=540; scene.render.resolution_percentage=75
+scene.render.resolution_x=960; scene.render.resolution_y=540; scene.render.resolution_percentage=100
 scene.render.fps=6; scene.frame_start=1; scene.frame_end=15
 scene.render.image_settings.file_format='PNG'; scene.render.film_transparent=False
 scene.view_settings.view_transform='AgX'; scene.view_settings.look='AgX - Medium High Contrast'
