@@ -80,7 +80,7 @@ jobs:
           echo "$RUNNER_TEMP/ffmpeg/bin" >> "$GITHUB_PATH"
           echo "LD_LIBRARY_PATH=$RUNNER_TEMP/ffmpeg/lib" >> "$GITHUB_ENV"
 
-      - name: Build and verify Bloodshot 3D Celadon scene
+      - name: Build and verify The Last Firefly 3D scene
         working-directory: bloodshot-engine
         env:
           BLOODSHOT_SPP: "4"
@@ -110,10 +110,10 @@ jobs:
           ffmpeg -y -i target/bloodshot-preview/The_Last_Firefly_Bloodshot_3D.mp4 -t 10 -an -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p -movflags +faststart target/bloodshot-preview/The_Last_Firefly_Bloodshot_silent_10s.mp4
           ffprobe -v error -show_entries format=duration:stream=codec_name,width,height,r_frame_rate -of json target/bloodshot-preview/The_Last_Firefly_Bloodshot_silent_10s.mp4 | tee target/bloodshot-preview/silent-metadata.json
 
-      - name: Upload Bloodshot preview and render metadata
+      - name: Upload The Last Firefly Bloodshot preview and render metadata
         uses: actions/upload-artifact@v4
         with:
-          name: Bloodshot-Celadon-3D-Preview
+          name: Bloodshot-The-Last-Firefly-3D-10s
           path: bloodshot-engine/target/bloodshot-preview/
           if-no-files-found: error
           retention-days: 14
