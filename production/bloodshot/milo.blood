@@ -1,5 +1,5 @@
 /// The Last Firefly: a procedural, code-built 3D night-garden scene.
-namespace bloodshot.firefly
+namespace bloodshot.milo
 
 priv fn v(x: f32, y: f32, z: f32) -> bloodshot.V3 { bloodshot.v3(x, y, z) }
 
