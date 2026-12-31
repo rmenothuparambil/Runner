@@ -1,7 +1,7 @@
 name: Cinematic Lighthouse Reality Test
 on:
   push:
-    branches: ['cinematic-lighthouse-reality-test']
+    branches: ['main', 'cinematic-lighthouse-reality-test']
     paths:
       - 'scene/create_film.py'
       - '.github/workflows/render.yml'
