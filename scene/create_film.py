@@ -1,4 +1,5 @@
 import bpy, math, os, random
+# Explicitly trigger the silent otter style render workflow.
 from mathutils import Vector
 random.seed(27)
 STYLE=os.environ.get("OTTER_STYLE","zach").lower()
