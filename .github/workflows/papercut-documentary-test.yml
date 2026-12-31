@@ -65,18 +65,19 @@ jobs:
           .venv/bin/python engine/papercut.py make story.json --render
           .venv/bin/python engine/papercut.py sheet story.json
 
-      - name: Verify MP4 and collect preview frames
+      - name: Make silent 10-second preview and collect frames
         working-directory: papercut-skill
         run: |
           set -euo pipefail
           test -s first-computer-bug.mp4
-          ffprobe -v error -show_entries format=duration:stream=codec_name,width,height,r_frame_rate -of json first-computer-bug.mp4 | tee render-metadata.json
+          ffmpeg -y -i first-computer-bug.mp4 -t 10 -an -vf "fps=30,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920" -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p -movflags +faststart The_Last_Firefly_Papercut_silent_10s.mp4
+          ffprobe -v error -show_entries format=duration:stream=codec_name,width,height,r_frame_rate -of json The_Last_Firefly_Papercut_silent_10s.mp4 | tee render-metadata.json
           mkdir -p "$GITHUB_WORKSPACE/production/papercut/output/snaps"
-          cp first-computer-bug.mp4 "$GITHUB_WORKSPACE/production/papercut/output/"
+          cp The_Last_Firefly_Papercut_silent_10s.mp4 "$GITHUB_WORKSPACE/production/papercut/output/"
           cp pieces.jpg "$GITHUB_WORKSPACE/production/papercut/output/" || true
           cp render-metadata.json "$GITHUB_WORKSPACE/production/papercut/output/"
           cp -r snaps "$GITHUB_WORKSPACE/production/papercut/output/" || true
-          ffmpeg -y -i first-computer-bug.mp4 -vf "fps=1/4,scale=360:-1,tile=3x4" -frames:v 1 "$GITHUB_WORKSPACE/production/papercut/output/contact-sheet.jpg"
+          ffmpeg -y -i The_Last_Firefly_Papercut_silent_10s.mp4 -vf "fps=1,scale=360:-1,tile=5x2" -frames:v 1 "$GITHUB_WORKSPACE/production/papercut/output/contact-sheet.jpg"
 
       - name: Upload documentary preview
         uses: actions/upload-artifact@v4
