@@ -1,147 +1,150 @@
-import bpy, math, os, random, wave, struct
+import bpy, math, os, random
 from mathutils import Vector
-random.seed(19)
-OUT=os.path.abspath("output")
-os.makedirs(OUT,exist_ok=True)
-# Clean scene
+random.seed(42)
+OUT=os.path.abspath("output"); os.makedirs(OUT,exist_ok=True)
 bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete(use_global=False)
-for d in bpy.data.materials: bpy.data.materials.remove(d)
+for d in list(bpy.data.materials): bpy.data.materials.remove(d)
 scene=bpy.context.scene
 scene.render.engine='BLENDER_EEVEE'
-scene.eevee.taa_render_samples=16
-scene.render.resolution_x=1280; scene.render.resolution_y=720; scene.render.resolution_percentage=100
-scene.render.fps=12; scene.frame_start=1; scene.frame_end=96
+scene.eevee.taa_render_samples=32
+scene.render.resolution_x=960; scene.render.resolution_y=540; scene.render.resolution_percentage=75
+scene.render.fps=6; scene.frame_start=1; scene.frame_end=15
 scene.render.image_settings.file_format='PNG'; scene.render.film_transparent=False
-scene.view_settings.view_transform='AgX'
-scene.view_settings.look='AgX - Medium High Contrast'
-def mat(name,color,rough=0.7,metal=0):
+scene.view_settings.view_transform='AgX'; scene.view_settings.look='AgX - Medium High Contrast'
+def mat(name,color,rough=.7,metal=0,noise=0,bump=.08):
  m=bpy.data.materials.new(name); m.diffuse_color=(*color,1); m.use_nodes=True
- p=m.node_tree.nodes.get('Principled BSDF'); p.inputs['Base Color'].default_value=(*color,1); p.inputs['Roughness'].default_value=rough; p.inputs['Metallic'].default_value=metal
+ n=m.node_tree.nodes; p=n.get('Principled BSDF'); p.inputs['Base Color'].default_value=(*color,1); p.inputs['Roughness'].default_value=rough; p.inputs['Metallic'].default_value=metal
+ if noise:
+  tex=n.new('ShaderNodeTexNoise'); tex.inputs['Scale'].default_value=noise; tex.inputs['Detail'].default_value=5; tex.inputs['Roughness'].default_value=.72
+  ramp=n.new('ShaderNodeValToRGB'); ramp.color_ramp.elements[0].position=.22; ramp.color_ramp.elements[0].color=(*[c*.55 for c in color],1); ramp.color_ramp.elements[1].position=.78; ramp.color_ramp.elements[1].color=(*[min(1,c*1.35) for c in color],1)
+  m.node_tree.links.new(tex.outputs['Fac'],ramp.inputs[0]); m.node_tree.links.new(ramp.outputs[0],p.inputs['Base Color'])
+  b=n.new('ShaderNodeBump'); b.inputs['Strength'].default_value=bump; b.inputs['Distance'].default_value=.09
+  m.node_tree.links.new(tex.outputs['Fac'],b.inputs['Height']); m.node_tree.links.new(b.outputs['Normal'],p.inputs['Normal'])
  return m
-earth=mat('Mossy forest floor',(0.075,.17,.085))
-bark=mat('Warm bark',(.16,.075,.035))
-leaf1=mat('Deep emerald leaves',(.025,.19,.075))
-leaf2=mat('Sunlit leaves',(.12,.32,.10))
-water=mat('Turquoise river',(.018,.24,.32),.22,.12)
-skin=mat('Elephant soft slate grey',(.28,.34,.35),.83)
-inner=mat('Ear warm grey',(.42,.28,.25))
-ivory=mat('Ivory tusks',(.95,.82,.58),.35)
-white=mat('Eye whites',(.92,.88,.74),.35)
-black=mat('Pupils',(.012,.018,.014),.15)
-flower=mat('Wild flowers',(.95,.55,.12))
-def assign(o,m): o.data.materials.append(m); return o
-def uv(name,loc,scale,ma,seg=24,rings=16):
- bpy.ops.mesh.primitive_uv_sphere_add(segments=seg,ring_count=rings,location=loc); o=bpy.context.object; o.name=name; o.scale=scale; bpy.ops.object.shade_smooth(); return assign(o,ma)
-def cone(name,loc,r1,r2,depth,ma,verts=12):
- bpy.ops.mesh.primitive_cone_add(vertices=verts, radius1=r1,radius2=r2,depth=depth,location=loc); o=bpy.context.object; o.name=name; return assign(o,ma)
-def cylinder(name,loc,r,depth,ma,verts=12):
- bpy.ops.mesh.primitive_cylinder_add(vertices=verts,radius=r,depth=depth,location=loc); o=bpy.context.object; o.name=name; return assign(o,ma)
-# rolling ground and river
-bpy.ops.mesh.primitive_plane_add(size=200,location=(0,0,-.22)); assign(bpy.context.object,earth)
-bpy.ops.mesh.primitive_plane_add(size=1,location=(0,-1.9,-.10)); river=bpy.context.object; river.name='A winding ribbon of river'; river.scale=(18,1.35,1); assign(river,water)
-# river bank rocks
-for i in range(46):
- x=random.uniform(-9,9); y=random.choice([-3.25,-.55])+random.uniform(-.22,.22)
- o=uv('Smooth river stone',(x,y,-.06),(random.uniform(.12,.32),random.uniform(.12,.25),random.uniform(.07,.16)),mat('Stone '+str(i),(.22+random.random()*.12,.25+random.random()*.12,.22)))
-# trees in layers
-for i in range(44):
- x=random.uniform(-12,12); y=random.uniform(4,11)
- h=random.uniform(3.2,6.5); rad=random.uniform(.16,.3)
- cylinder('Forest tree trunk',(x,y,h/2-.2),rad,h,bark,10)
- for j in range(3):
-  z=h*.62+j*.62
-  uv('Rounded forest canopy',(x+random.uniform(-.35,.35),y,z),(random.uniform(1.0,1.65),random.uniform(.85,1.35),random.uniform(1.0,1.55)),random.choice([leaf1,leaf1,leaf2]),20,12)
-# foreground grass tufts
-for i in range(130):
- x=random.uniform(-10,10); y=random.uniform(-5,4)
- if -.55<y<-.1: continue
- for k in range(3):
-  o=cone('Grass blade',(x+random.uniform(-.12,.12),y,.16),.055,0,random.uniform(.3,.65),leaf2,5); o.rotation_euler[1]=random.uniform(-.25,.25)
-# elephant body and limbs
-body=uv('Little elephant body',(0,.35,1.15),(1.0,.67,.82),skin,32,20)
-head=uv('Little elephant head',(0,-.28,2.0),(.72,.66,.78),skin,32,20)
-for x in [-.72,.72]:
- ear=uv('Big floppy ear',(x,-.25,2.05),(.55,.18,.66),skin,28,18); ear.rotation_euler[1]=(-.25 if x<0 else .25)
- ear2=uv('Ear inner',(x,-.43,2.05),(.38,.045,.48),inner,24,16); ear2.rotation_euler[1]=(-.25 if x<0 else .25)
-for x in [-.58,.58]:
- leg=uv('Sturdy little leg',(x,.25,.55),(.25,.28,.58),skin)
- uv('Rounded foot',(x,.08,.20),(.29,.32,.20),skin)
-# trunk curved using bevel curve
-cu=bpy.data.curves.new('Curving trunk','CURVE'); cu.dimensions='3D'; cu.bevel_depth=.19; cu.bevel_resolution=4
-sp=cu.splines.new('BEZIER'); sp.bezier_points.add(3)
-pts=[(0,-.75,1.78),(0,-1.02,1.40),(0,-1.12,.95),(0,-.88,.80)]
-for p,co in zip(sp.bezier_points,pts): p.co=co; p.handle_left_type='AUTO'; p.handle_right_type='AUTO'
-tr=bpy.data.objects.new('Little elephant curved trunk',cu); bpy.context.collection.objects.link(tr); assign(tr,skin)
-for x in [-.35,.35]:
- # eyes on front
- uv('Eye surround',(x,-.84,2.23),(.16,.075,.18),white)
- uv('Bright curious pupil',(x,-.91,2.23),(.075,.045,.09),black)
- # tiny highlight
- uv('Eye sparkle',(x-.025,-.95,2.27),(.025,.018,.025),white,12,8)
- # tusks
- tusk=cone('Small ivory tusk',(x,-.85,1.76),.12,.015,.42,ivory,16); tusk.rotation_euler[0]=-.9
-# tail
-tail=uv('Tiny tail',(0,1.08,1.38),(.10,.32,.10),skin); tail.rotation_euler[0]=-.4
-# flowers
+def smooth(o,m):
+ o.data.materials.append(m)
+ if o.type=='MESH':
+  for f in o.data.polygons:f.use_smooth=True
+ return o
+def uv(name,loc,scale,m,seg=32,rings=20):
+ bpy.ops.mesh.primitive_uv_sphere_add(segments=seg,ring_count=rings,location=loc); o=bpy.context.object;o.name=name;o.scale=scale;return smooth(o,m)
+def cylinder(name,loc,r,depth,m,verts=64,r2=None):
+ if r2 is None:bpy.ops.mesh.primitive_cylinder_add(vertices=verts,radius=r,depth=depth,location=loc)
+ else:
+  bpy.ops.mesh.primitive_cone_add(vertices=verts,radius1=r,radius2=r2,depth=depth,location=loc)
+ o=bpy.context.object;o.name=name;return smooth(o,m)
+def cube(name,loc,scale,m,bevel=.08):
+ bpy.ops.mesh.primitive_cube_add(size=1,location=loc);o=bpy.context.object;o.name=name;o.dimensions=scale;bpy.ops.object.transform_apply(location=False,rotation=False,scale=True);o.data.materials.append(m)
+ if bevel:
+  b=o.modifiers.new('worn softened edges','BEVEL');b.width=bevel;b.segments=3;o.modifiers.new('weighted normals','WEIGHTED_NORMAL')
+ return o
+def aim(o,p):o.rotation_euler=(Vector(p)-o.location).to_track_quat('-Z','Y').to_euler()
+def area(name,loc,power,size,color,target):
+ d=bpy.data.lights.new(name,'AREA');o=bpy.data.objects.new(name,d);scene.collection.objects.link(o);o.location=loc;d.energy=power;d.shape='DISK';d.size=size;d.color=color;aim(o,target)
+granite=mat('salt weathered basalt',(.105,.13,.15),.92,noise=5,bump=.22)
+stone=mat('wet granite highlights',(.22,.25,.27),.32,noise=8,bump=.18)
+white=mat('aged white limewash',(.66,.62,.51),.82,noise=18,bump=.12)
+red=mat('faded vermilion bands',(.36,.095,.065),.78,noise=20,bump=.1)
+metal=mat('oxidised copper',(.075,.19,.17),.38,.72,noise=35,bump=.08)
+glass=mat('lantern glass',(.12,.24,.28),.12,.35)
+warm=mat('lantern golden glow',(1,.48,.12),.22,0)
+ocean=mat('deep slate Atlantic',(.012,.055,.085),.24,.25,noise=4,bump=.12)
+foam=mat('sea foam',(.62,.73,.72),.28)
+# twilight world and dark coastal sky
+world=bpy.data.worlds.new('storm coast twilight');scene.world=world;world.use_nodes=True
+world.node_tree.nodes['Background'].inputs[0].default_value=(.018,.034,.058,1);world.node_tree.nodes['Background'].inputs[1].default_value=.32
+# ocean grid with true animated wave displacement
+verts=[];faces=[];nx=100;ny=72
+for j in range(ny):
+ y=-15+j*30/(ny-1)
+ for i in range(nx):
+  x=-20+i*40/(nx-1);verts.append((x,y,-.4))
+for j in range(ny-1):
+ for i in range(nx-1):
+  a=j*nx+i;faces.append((a,a+1,a+1+nx,a+nx))
+mesh=bpy.data.meshes.new('dense ocean surface');mesh.from_pydata(verts,[],faces);mesh.update()
+sea=bpy.data.objects.new('rolling open ocean',mesh);scene.collection.objects.link(sea);smooth(sea,ocean)
+for poly in mesh.polygons:poly.use_smooth=True
+sub=sea.modifiers.new('wave surface smoothing','SUBSURF');sub.levels=1
+# steep dark headland from layered irregular rock masses
+uv('main black headland',(0,1,.45),(5.4,4.0,1.55),granite,48,24)
+for i in range(30):
+ x=random.uniform(-6,6);y=random.uniform(-2.2,4.2);z=random.uniform(-.1,.9)
+ o=uv('fractured cliff rock',(x,y,z),(random.uniform(.45,1.35),random.uniform(.45,1.1),random.uniform(.35,1.0)),granite,20,12)
+ o.rotation_euler=(random.random()*.4,random.random()*.5,random.random()*3)
+# lighthouse tapered masonry tower, set on cliff
+cylinder('lighthouse stone foundation',(0,0,2.0),1.18,.55,granite)
+cylinder('tapered lighthouse shaft',(0,0,5.0),.82,5.7,white,r2=.57)
+for z in [2.45,3.25,4.15,5.05,5.95,6.85,7.65]:
+ cylinder('subtle masonry string course',(0,0,z),.77-(z-2.45)*.045,.055,stone)
+# narrow arched-looking windows with deep recesses and warm interior panes
+for z in [3.55,5.45]:
+ for ang in [0,math.pi/2,math.pi,3*math.pi/2]:
+  x=.59*math.sin(ang);y=-.59*math.cos(ang)
+  win=cube('deep inset window',(x,y,z),(.16,.07,.48),granite,.045);win.rotation_euler[2]=ang
+  pane=cube('amber window glass',(x*1.035,y*1.035,z),(.105,.035,.35),warm,.025);pane.rotation_euler[2]=ang
+# lantern gallery and glazed lantern room
+cylinder('upper gallery ledge',(0,0,7.95),.88,.18,metal)
+cylinder('lantern room lower sill',(0,0,8.12),.68,.16,granite)
+cylinder('lantern glass enclosure',(0,0,8.58),.58,.78,glass,48)
+for i in range(8):
+ a=i*math.tau/8
+ cylinder('lantern mullion',(math.sin(a)*.57,math.cos(a)*.57,8.58),.035,.84,metal,12)
+cylinder('lantern roof eave',(0,0,9.02),.72,.12,metal)
+cylinder('lantern roof',(0,0,9.22),.66,.42,metal,48,r2=.12)
+cylinder('roof finial',(0,0,9.49),.09,.24,metal,20,r2=.015)
+# warm beacon light and visible volumetric shaft
+ld=bpy.data.lights.new('rotating beacon','SPOT');lo=bpy.data.objects.new('rotating beacon',ld);scene.collection.objects.link(lo);lo.location=(0,0,8.58);ld.energy=1800;ld.color=(1,.53,.22);ld.spot_size=math.radians(48);ld.spot_blend=.42
+# translucent beam cone
+beam_mat=bpy.data.materials.new('subtle amber light beam');beam_mat.diffuse_color=(1,.48,.16,.12);beam_mat.use_nodes=True
+bp=beam_mat.node_tree.nodes.get('Principled BSDF');bp.inputs['Base Color'].default_value=(1,.45,.13,1);bp.inputs['Alpha'].default_value=.075;bp.inputs['Emission Color'].default_value=(1,.28,.06,1);bp.inputs['Emission Strength'].default_value=.4
+beam_mat.surface_render_method='DITHERED'
+beam=cylinder('visible beacon beam',(0,0,8.58),.15,1.0,beam_mat,48,r2=3.5);beam.rotation_euler[1]=math.radians(90);beam.location=(1.9,0,8.58)
+# rail posts around gallery
 for i in range(24):
- x=random.uniform(-7,7); y=random.uniform(-4,3)
- if -.6<y<-.05: continue
- cylinder('Flower stem',(x,y,.22),.018,.42,leaf1,6)
- uv('Golden wildflower',(x,y,.45),(.10,.10,.07),flower,12,8)
-# lighting and world
-world=bpy.data.worlds.new('Soft blue forest atmosphere'); scene.world=world; world.use_nodes=True
-world.node_tree.nodes['Background'].inputs[0].default_value=(.12,.20,.29,1)
-world.node_tree.nodes['Background'].inputs[1].default_value=.45
-bpy.ops.object.light_add(type='SUN',location=(0,-5,9)); sun=bpy.context.object; sun.data.energy=2.0; sun.rotation_euler=(math.radians(28),math.radians(-22),math.radians(-25))
-bpy.ops.object.light_add(type='AREA',location=(-4,-5,7)); key=bpy.context.object; key.data.energy=1000; key.data.shape='DISK'; key.data.size=7; key.rotation_euler=(math.radians(25),0,math.radians(-25))
-bpy.ops.object.light_add(type='AREA',location=(5,3,5)); fill=bpy.context.object; fill.data.energy=700; fill.data.size=6; fill.rotation_euler=(math.radians(20),0,math.radians(145))
-# camera animated three gentle moves
-bpy.ops.object.camera_add(location=(5,-10,4.6)); cam=bpy.context.object; scene.camera=cam; cam.data.lens=42
-def aim(obj,target): obj.rotation_euler=(Vector(target)-obj.location).to_track_quat('-Z','Y').to_euler()
-def camkey(frame,loc,target):
- cam.location=loc; aim(cam,target); cam.keyframe_insert(data_path='location',frame=frame); cam.keyframe_insert(data_path='rotation_euler',frame=frame)
-camkey(1,(5,-10,4.6),(0,0,1.3))
-camkey(32,(3.6,-8,3.8),(0,-.1,1.45))
-camkey(33,(2.8,-7,3.3),(0,-.2,1.5))
-camkey(64,(-2.5,-6,3.0),(0,-.1,1.55))
-camkey(65,(-3.5,-6,3.1),(0,-.1,1.55))
-camkey(96,(-1.5,-5.2,2.7),(0,-.2,1.6))
-for fc in cam.animation_data.action.fcurves:
- for kp in fc.keyframe_points: kp.interpolation='BEZIER'
-# elephant gentle breathing/bobbing
-for frame,z in [(1,1.15),(24,1.23),(48,1.15),(72,1.22),(96,1.15)]:
- body.location.z=z; body.keyframe_insert(data_path='location',frame=frame)
- head.location.z=2+(z-1.15)*.65; head.keyframe_insert(data_path='location',frame=frame)
-# floating sparkle motes
-glow=mat('Firefly glow',(1,.72,.25),.3)
-p=glow.node_tree.nodes.get('Principled BSDF'); p.inputs['Emission Color'].default_value=(1,.42,.08,1); p.inputs['Emission Strength'].default_value=2
+ a=i*math.tau/24;x=.83*math.sin(a);y=.83*math.cos(a)
+ cylinder('gallery baluster',(x,y,8.18),.025,.38,metal,10)
+# rocks at water edge and white wave crests
 for i in range(18):
- x=random.uniform(-4,4); y=random.uniform(-3,2); z=random.uniform(.7,3.2)
- uv('Soft golden firefly',(x,y,z),(.035,.035,.035),glow,12,8)
-# camera-facing title watermark
-txt=bpy.data.curves.new('NyraPi watermark','FONT'); txt.body='NyraPi'; txt.size=.28; txt.extrude=.001
-ob=bpy.data.objects.new('NyraPi watermark',txt); bpy.context.collection.objects.link(ob); assign(ob,mat('Watermark ivory',(.98,.92,.74)))
-ob.parent=cam; ob.location=(1.45,-.95,-4.0); ob.rotation_euler=(0,0,0)
-# subtle depth of field
-cam.data.dof.use_dof=True; cam.data.dof.focus_object=head; cam.data.dof.aperture_fstop=5.6
-# render
-scene.render.filepath=os.path.join(OUT,'frame_')
+ x=random.uniform(-8,8);y=random.uniform(-8,-3)
+ uv('surfacing sea rock',(x,y,-.25),(random.uniform(.25,.8),random.uniform(.4,1.2),random.uniform(.18,.5)),granite,20,12)
+for i in range(22):
+ x=random.uniform(-10,10);y=random.uniform(-10,-2)
+ o=uv('broken white wave crest',(x,y,-.18),(random.uniform(.25,.85),random.uniform(.10,.28),random.uniform(.035,.09)),foam,20,10)
+# coastal grass clumps
+grass=mat('wind bent coastal grass',(.12,.19,.12),.95)
+for i in range(65):
+ x=random.uniform(-5,5);y=random.uniform(-2,4)
+ h=random.uniform(.18,.55)
+ o=cylinder('coastal grass blade',(x,y,.95+h/2),.018,h,grass,8,r2=.004);o.rotation_euler[1]=random.uniform(-.35,.35)
+# lighting: cool moon fill, warm beacon, low horizon rim
+area('moonlit cloud softbox',(-7,-5,12),1800,8,(.35,.52,.78),(0,0,3))
+area('warm tower bounce',(3,-2,6),600,4,(1,.42,.19),(0,0,4))
+area('cold sea rim',(4,7,7),2200,7,(.22,.42,.72),(0,0,1))
+# rain streaks: fine vertical glints in foreground
+rainmat=mat('rain silver',(.42,.55,.65),.22,.35)
+for i in range(85):
+ x=random.uniform(-9,9);y=random.uniform(-8,5);z=random.uniform(1,10)
+ o=cylinder('fine rain streak',(x,y,z),.006,random.uniform(.12,.32),rainmat,6)
+ o.rotation_euler[0]=random.uniform(-.12,.12)
+# cinematic cameras: wide establishing, low wave angle, lantern close-up
+bpy.ops.object.camera_add(location=(14,-22,9));cam=bpy.context.object;cam.name='cinematic camera';scene.camera=cam;cam.data.lens=48
+# keyed camera positions, three deliberate shot sizes
+shots=[(1,(14,-22,9),(0,0,4.1),48),(6,(8,-15,4.8),(0,-2,3.2),55),(11,(2.4,-8.5,9.0),(0,0,8.25),68),(15,(2.0,-7.5,8.8),(0,0,8.5),68)]
+for f,loc,target,lens in shots:
+ cam.location=loc;aim(cam,target);cam.data.lens=lens
+ cam.keyframe_insert(data_path='location',frame=f);cam.keyframe_insert(data_path='rotation_euler',frame=f);cam.data.keyframe_insert(data_path='lens',frame=f)
+# wave movement each frame with coherent swell and foam bob
+for f in range(1,16):
+ t=(f-1)/6
+ for j in range(ny):
+  for i in range(nx):
+   idx=j*nx+i;x=-20+i*40/(nx-1);y=-15+j*30/(ny-1)
+   mesh.vertices[idx].co.z=-.42 + .20*math.sin(x*.72+y*.43+t*1.7)+.10*math.sin(x*1.4-y*.8+t*2.1)
+ mesh.update()
+ for obj in [beam]:
+  obj.rotation_euler[2]=t*.75
+ lo.rotation_euler[2]=t*1.8
+ scene.frame_set(f);scene.render.filepath=os.path.join(OUT,'frame_%04d.png'%f);bpy.ops.render.render(write_still=True)
 scene.frame_set(1)
-bpy.ops.render.render(animation=True)
-# audio: generated soft water/wind ambience and light bird chirps
-sr=44100; duration=8; samples=int(sr*duration)
-with wave.open(os.path.join(OUT,'ambience.wav'),'wb') as wf:
- wf.setnchannels(2); wf.setsampwidth(2); wf.setframerate(sr)
- frames=[]
- for n in range(samples):
-  t=n/sr
-  base=.045*math.sin(2*math.pi*110*t)+.018*math.sin(2*math.pi*174*t)
-  noise=(random.random()-.5)*.035
-  chirp=0
-  for start in [1.2,3.8,6.1,7.1]:
-   dt=t-start
-   if 0<dt<.22: chirp+=.10*math.sin(2*math.pi*(1800+900*dt)*dt)*math.sin(math.pi*dt/.22)
-  v=max(-.8,min(.8,base+noise+chirp))
-  frames.append(struct.pack('<hh',int(v*32767),int((v*.96)*32767)))
- wf.writeframes(b''.join(frames))
-print('BLENDER_RENDER_COMPLETE')
+print('LIGHTHOUSE_REALITY_TEST_COMPLETE',15)
