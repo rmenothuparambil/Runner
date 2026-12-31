@@ -1,0 +1,83 @@
+name: Explainer Video - short story preview
+
+on:
+  push:
+    branches: [explainer-video-preview]
+    paths:
+      - ".github/workflows/explainer-video-preview.yml"
+      - "production/explainer-video/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: explainer-video-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Checkout Runner
+        uses: actions/checkout@v4
+
+      - name: Clone Explainer Video engine
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://github.com/doorlessai/explainer-video.git explainer-video-engine
+          cd explainer-video-engine
+          echo "Upstream revision: $(git rev-parse HEAD)"
+          test -f core/render/render-video.mjs
+          test -f styles/teded-editorial-cutout/demo/index.html
+
+      - name: Install engine dependencies and Chromium
+        working-directory: explainer-video-engine
+        timeout-minutes: 12
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ffmpeg python3 python3-pil
+          npm ci
+          npm install --no-save --package-lock=false playwright@1.50.0
+          npx playwright install --with-deps chromium
+          node --version
+          npm --version
+          ffmpeg -version | head -n 1
+
+      - name: Run style visual QA (both aspect ratios)
+        working-directory: explainer-video-engine
+        env:
+          EXPLAINER_READY_TIMEOUT_MS: "30000"
+        run: |
+          set -euo pipefail
+          node core/render/readcheck.mjs teded-editorial-cutout --aspect both | tee ../readcheck-report.json
+
+      - name: Render silent 8-second story preview
+        working-directory: explainer-video-engine
+        env:
+          EXPLAINER_READY_TIMEOUT_MS: "30000"
+        run: |
+          set -euo pipefail
+          mkdir -p target/explainer-preview
+          node core/render/render-video.mjs teded-editorial-cutout \
+            --aspect 16:9 --fps 24 --duration 8 --scale 0.5 \
+            --out target/explainer-preview/ExplainerVideo_OneWayTicket_8s_silent.mp4 \
+            --webp target/explainer-preview/ExplainerVideo_OneWayTicket_preview.webp \
+            --webp-width 640 --webp-dur 6 \
+            --poster target/explainer-preview/ExplainerVideo_OneWayTicket_poster.webp \
+            --poster-time 5.2
+          test -s target/explainer-preview/ExplainerVideo_OneWayTicket_8s_silent.mp4
+          ffprobe -v error -show_entries format=duration:stream=codec_name,width,height,r_frame_rate -of json target/explainer-preview/ExplainerVideo_OneWayTicket_8s_silent.mp4 | tee target/explainer-preview/metadata.json
+          ffmpeg -y -i target/explainer-preview/ExplainerVideo_OneWayTicket_8s_silent.mp4 -vf "fps=1,scale=480:-1,tile=2x4" -frames:v 1 target/explainer-preview/contact-sheet.jpg
+
+      - name: Upload Explainer Video preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: ExplainerVideo-OneWayTicket-8s-Silent
+          path: |
+            explainer-video-engine/target/explainer-preview/
+            readcheck-report.json
+          if-no-files-found: error
+          retention-days: 14
