@@ -41,6 +41,8 @@ jobs:
           cd cel-studio
           git checkout ebda4deae5753768e5b42136981799b6fcdbf466
           echo "Cel Studio revision: $(git rev-parse HEAD)"
+          cp -R projects/tres-osos projects/last-firefly
+          cp "$GITHUB_WORKSPACE/production/cartoon/the-last-firefly.json" projects/last-firefly/episodes/ep01/script.json
 
       - name: Install CPU renderer and narration tool
         working-directory: cel-studio
@@ -57,30 +59,19 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$GITHUB_WORKSPACE/production/cartoon/output"
-          python -m celstudio.v2 compile projects/tres-osos/episodes/ep01
-          python -m celstudio.v2 render projects/tres-osos/episodes/ep01/film.json --output "$GITHUB_WORKSPACE/production/cartoon/output/cartoon-visual-only.mp4" --workers 2
+          python -m celstudio.v2 compile projects/last-firefly/episodes/ep01
+          python -m celstudio.v2 render projects/last-firefly/episodes/ep01/film.json --output "$GITHUB_WORKSPACE/production/cartoon/output/The_Last_Firefly_CelStudio_full.mp4" --workers 2
+          ffmpeg -y -i "$GITHUB_WORKSPACE/production/cartoon/output/The_Last_Firefly_CelStudio_full.mp4" -t 10 -an -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p -movflags +faststart "$GITHUB_WORKSPACE/production/cartoon/output/The_Last_Firefly_CelStudio_silent_10s.mp4"
+          ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,r_frame_rate -of json "$GITHUB_WORKSPACE/production/cartoon/output/The_Last_Firefly_CelStudio_silent_10s.mp4" | tee "$GITHUB_WORKSPACE/production/cartoon/output/metadata.json"
 
-      - name: Add English narration and timed subtitles
-        working-directory: cel-studio
-        env:
-          PYTHONUNBUFFERED: "1"
+      - name: Create silent preview contact sheet
         run: |
-          set -euo pipefail
-          mkdir -p "$GITHUB_WORKSPACE/production/cartoon/output"
-          NARRATION="Deep in a quiet forest, three bears return to their little cabin. Papa Bear, Mama Bear and Baby Bear have been away all morning. But something is not quite right. Someone has been inside. A little girl named Goldilocks has wandered through the house, tried the bears' things, and fallen fast asleep in Baby Bear's bed. The bears stop and stare. Baby Bear can hardly believe his eyes. They try to be quiet, but curiosity gets the better of them. Then Goldilocks stirs, blinks, and opens one eye. What happens next? That is a story for another day."
-          edge-tts --voice en-US-AriaNeural --rate=-5% --text "$NARRATION" --write-media "$GITHUB_WORKSPACE/production/cartoon/output/narration.mp3" --write-subtitles "$GITHUB_WORKSPACE/production/cartoon/output/narration.vtt"
-          ffmpeg -y -i "$GITHUB_WORKSPACE/production/cartoon/output/cartoon-visual-only.mp4" -i "$GITHUB_WORKSPACE/production/cartoon/output/narration.mp3" \
-            -vf "subtitles='$GITHUB_WORKSPACE/production/cartoon/output/narration.vtt':force_style='FontName=DejaVu Sans,FontSize=22,Outline=2,Shadow=1,Alignment=2,MarginV=70'" \
-            -map 0:v:0 -map 1:a:0 -c:v libx264 -preset medium -crf 19 -pix_fmt yuv420p \
-            -af apad -c:a aac -b:a 160k -shortest \
-            "$GITHUB_WORKSPACE/production/cartoon/output/Cel_Studio_Three_Bears_English.mp4"
-          ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,r_frame_rate -of json "$GITHUB_WORKSPACE/production/cartoon/output/Cel_Studio_Three_Bears_English.mp4" | tee "$GITHUB_WORKSPACE/production/cartoon/output/metadata.json"
-          ffmpeg -y -i "$GITHUB_WORKSPACE/production/cartoon/output/Cel_Studio_Three_Bears_English.mp4" -vf "fps=1/5,scale=480:-1,tile=3x3" -frames:v 1 "$GITHUB_WORKSPACE/production/cartoon/output/contact-sheet.jpg"
+          ffmpeg -y -i production/cartoon/output/The_Last_Firefly_CelStudio_silent_10s.mp4 -vf "fps=1,scale=480:-1,tile=5x2" -frames:v 1 production/cartoon/output/contact-sheet.jpg
 
       - name: Upload cartoon film and review assets
         uses: actions/upload-artifact@v4
         with:
-          name: Cel-Studio-Cartoon-Three-Bears
+          name: Cel-Studio-The-Last-Firefly-10s
           path: production/cartoon/output/
           if-no-files-found: error
           retention-days: 14
