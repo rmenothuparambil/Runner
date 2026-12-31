@@ -1,29 +1,73 @@
 {
-  "title": "The First Computer Bug",
-  "slug": "first-computer-bug",
+  "title": "The Last Firefly",
+  "slug": "the-last-firefly",
   "format": "9:16",
   "voice": "af_heart",
-  "speed": 1.0,
-  "music": "bed",
-  "images": {
-    "tape": {"commons": "File:First Computer Bug, 1947.jpg", "crop": [0.115, 0.535, 0.45, 0.715], "cut": false, "accent": "mustard", "size": 1100, "dots": false},
-    "line": {"commons": "File:First Computer Bug, 1947.jpg", "crop": [0.13, 0.69, 0.79, 0.785], "cut": false, "accent": null, "size": 1200, "dots": false},
-    "page": {"commons": "File:First Computer Bug, 1947.jpg", "cut": false, "accent": "red", "size": 1200, "dots": false},
-    "hopper": {"commons": "File:Commodore Grace M. Hopper, USN (covered) head and shoulders crop.jpg", "cut": true, "accent": "red"},
-    "edison": {"commons": "File:Portrait of Thomas Edison. (409fa731e3364ed99012ccedfdce3e28).jpg", "cut": true, "accent": "teal"}
-  },
+  "speed": 1,
+  "music": "none",
+  "images": {},
   "beats": [
-    {"say": "September ninth, 1947. Harvard University.", "kind": "document", "bg": "mustard", "head": "OPERATIONS LOG", "lines": ["DATE: 9 SEPT 1947", "MACHINE: MARK II", "STATUS: RUNNING"], "label": "09.09.1947"},
-    {"say": "One of the world's early computers begins making errors.", "kind": "number", "bg": "red", "number": "ERRORS", "sub": "MARK II"},
-    {"say": "The team opens the machine and checks its relays, one by one.", "kind": "timeline", "bg": "teal", "dates": ["#68", "#69", "#70", "#71"], "active": 2, "label": "PANEL F"},
-    {"say": "In relay number seventy, they find the cause.", "kind": "number", "bg": "navy", "number": "#70", "stamp": "FOUND", "scraps": 3},
-    {"say": "A moth.", "kind": "photo", "bg": "newsprint", "photo": "tape", "label": "A MOTH", "burst": true, "burst_color": "mustard"},
-    {"say": "They tape it into the logbook, recording the discovery.", "kind": "photo", "bg": "kraft", "photo": "page", "tag": "THE REAL LOGBOOK PAGE"},
-    {"say": "The logbook describes it as the first actual case of a bug being found.", "kind": "photo", "bg": "mustard", "photo": "line", "label": "THE NOTE", "stamp": "1947", "stamp_on": "found"},
-    {"say": "Grace Hopper later helped popularise the story.", "kind": "hero", "bg": "red", "hero": "hopper", "label": "GRACE HOPPER", "tag": "U.S. NAVY", "burst": true},
-    {"say": "But engineers were already using the word bug for technical faults in the nineteenth century.", "kind": "timeline", "bg": "teal", "dates": ["1878", "1947", "TODAY"], "active": 0, "hero": "edison", "label": "EDISON"},
-    {"say": "The moth made the word unforgettable.", "kind": "hero", "bg": "newsprint", "hero": "tape", "circle": true, "label": "LITERALLY"},
-    {"say": "The logbook page is preserved by the Smithsonian.", "kind": "photo", "bg": "navy", "photo": "page", "stamp": "SMITHSONIAN", "stamp_on": "Smithsonian"},
-    {"say": "The story became a legend of computing.", "kind": "number", "bg": "red", "number": "1947", "sub": "A BUG IN THE MACHINE"}
+    {
+      "say": "MIDNIGHT. THE GREENHOUSE IS EMPTY.",
+      "kind": "document",
+      "bg": "navy",
+      "head": "FIELD NOTES",
+      "lines": [
+        "LOCATION: OLD GREENHOUSE",
+        "WEATHER: RAIN",
+        "LIGHT: ALMOST NONE"
+      ],
+      "label": "00:01"
+    },
+    {
+      "say": "A single firefly wakes beneath a wet leaf.",
+      "kind": "number",
+      "bg": "teal",
+      "number": "ONE",
+      "sub": "TINY LIGHT"
+    },
+    {
+      "say": "It drifts past shattered glass and sleeping vines.",
+      "kind": "timeline",
+      "bg": "kraft",
+      "dates": [
+        "GLASS",
+        "VINES",
+        "DARK"
+      ],
+      "active": 1,
+      "label": "THE ESCAPE"
+    },
+    {
+      "say": "Outside, the garden is dark. The firefly pauses.",
+      "kind": "document",
+      "bg": "mustard",
+      "head": "A MOMENT OF STILLNESS",
+      "lines": [
+        "NO PATH",
+        "NO MOON",
+        "ONE SMALL GLOW"
+      ],
+      "label": "01:08"
+    },
+    {
+      "say": "Then hundreds of hidden lights answer from the grass.",
+      "kind": "number",
+      "bg": "red",
+      "number": "GLOW",
+      "sub": "THE GARDEN AWAKENS"
+    },
+    {
+      "say": "The smallest light was enough to begin.",
+      "kind": "document",
+      "bg": "navy",
+      "head": "THE LAST FIREFLY",
+      "lines": [
+        "A NEW NIGHT",
+        "A NEW GARDEN",
+        "A NEW BEGINNING"
+      ],
+      "label": "END"
+    }
   ]
 }
