@@ -149,26 +149,26 @@ for name,loc,power,size,color in [
 
 scene=bpy.context.scene
 scene.render.engine='BLENDER_EEVEE'
-scene.eevee.taa_render_samples=24
-scene.render.resolution_x=1280; scene.render.resolution_y=720; scene.render.resolution_percentage=100
-scene.render.fps=24; scene.frame_start=1; scene.frame_end=96
+scene.eevee.taa_render_samples=16
+scene.render.resolution_x=960; scene.render.resolution_y=540; scene.render.resolution_percentage=100
+scene.render.fps=24; scene.frame_start=1; scene.frame_end=48
 scene.render.image_settings.file_format='PNG'
 scene.view_settings.view_transform='Standard'
 scene.camera.data.dof.use_dof=False
 # Gentle camera drift + Nyra/Dad breathing bob for a real animated test.
 cam.location.x=-.08
-for f,x in [(1,-.08),(96,.12)]:
+for f,x in [(1,-.08),(48,.12)]:
     cam.location.x=x; cam.keyframe_insert(data_path='location',frame=f)
 for obj in [head]:
-    for f,z in [(1,2.25),(24,2.29),(48,2.25),(72,2.29),(96,2.25)]:
+    for f,z in [(1,2.25),(12,2.29),(24,2.25),(36,2.29),(48,2.25)]:
         obj.location.z=z; obj.keyframe_insert(data_path='location',frame=f)
-for f in range(1,97):
+for f in range(1,49):
     scene.frame_set(f)
     # Tiny star shimmer by scaling constellation point objects only.
     for ob in bpy.data.objects:
         if ob.name.startswith('elephant constellation star'):
             base=0.07; ob.scale=(base*(1+0.12*math.sin(f*.18)),)*3
-            if f in (1,96): ob.keyframe_insert(data_path='scale',frame=f)
+            if f in (1,48): ob.keyframe_insert(data_path='scale',frame=f)
 scene.frame_set(1)
 # Output frames
 out=os.environ.get('OUTPUT_DIR','render/nyra_test')
