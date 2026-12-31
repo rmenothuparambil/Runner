@@ -1,67 +1,136 @@
-/// The Last Firefly: a procedural, code-built 3D night-garden scene.
+/// The Last Firefly — cinematic macro hero shot, authored specifically for Bloodshot.
+/// A single luminous firefly hovers among wet leaves at blue hour. Silent 10-second shot.
 namespace bloodshot.milo
 
 priv fn v(x: f32, y: f32, z: f32) -> bloodshot.V3 { bloodshot.v3(x, y, z) }
 
 priv fn camera(t: f32) -> bloodshot.Camera3D {
-    let u = bloodshot.ease_at(bloodshot.Ease.Bezier { x1: 0.38, y1: 0.0, x2: 0.21, y2: 1.0 }, ui.clamp01(t / bloodshot.secs(bloodshot.ms(10000))))
-    let eye = v(-0.4 + 0.55*u, 2.2 + 0.1*u, 7.2 - 1.35*u)
-    let aim = v(-0.2 + 0.35*u, 1.0, 0.0)
+    let u = ui.clamp01(t / bloodshot.secs(bloodshot.ms(10000)))
+    let dolly = bloodshot.ease_at(bloodshot.Ease.Bezier { x1: 0.38, y1: 0.0, x2: 0.21, y2: 1.0 }, u)
+    let eye = v(0.18 - 0.20*dolly, 2.12 + 0.10*dolly, 6.25 - 0.85*dolly)
+    let aim = v(0.0, 1.18, 0.0)
     let forward = aim.sub(eye).unit()
-    let focus = v(0.0, 1.0, 0.0).sub(eye).dot(forward)
-    bloodshot.Camera3D.photograph(eye, aim, focus, 0.36, 0.52, 0.0)
+    let focus = v(0.0, 1.18, 0.0).sub(eye).dot(forward)
+    bloodshot.Camera3D.photograph(eye, aim, focus, 0.34, 0.48, 3.2)
 }
 
 @derive(Copy)
 pub struct Firefly {
-    priv body: bloodshot.MeshId
+    priv thorax: bloodshot.MeshId
     priv head: bloodshot.MeshId
-    priv wing: bloodshot.MeshId
     priv abdomen: bloodshot.MeshId
+    priv eye: bloodshot.MeshId
+    priv wing: bloodshot.MeshId
+    priv antenna: bloodshot.MeshId
+    priv leg: bloodshot.MeshId
     priv leaf: bloodshot.MeshId
+    priv stem: bloodshot.MeshId
+    priv dew: bloodshot.MeshId
     priv floor: bloodshot.MeshId
     priv card: bloodshot.MeshId
 }
 
 priv fn expose(r: Firefly, mut s: bloodshot.Scene3D, cam: bloodshot.Camera3D, t: f32) {
     s.begin_shutter(cam, cam, bloodshot.Trace3D {
-        spp: 16u32, bounces: 5u32, sample_key: .Some(93u64)
+        spp: 24u32, bounces: 6u32, sample_key: .Some(421u64)
         denoise_passes: 3u32, coverage_filter: 0.62
-        environment: v(0.025, 0.075, 0.095), exposure: 1.12
+        environment: v(0.035, 0.075, 0.105), exposure: 1.35
     })
-    let dark = bloodshot.Material3D { albedo: v(0.025, 0.045, 0.052), roughness: 0.48 }
-    let wingmat = bloodshot.Material3D { albedo: v(0.32, 0.58, 0.62), metallic: 0.08, roughness: 0.22 }
-    let glow = bloodshot.Material3D { albedo: v(1.0, 0.68, 0.16), metallic: 0.1, roughness: 0.18 }
-    let leafmat = bloodshot.Material3D { albedo: v(0.055, 0.24, 0.15), roughness: 0.78 }
-    let ground = bloodshot.Material3D { albedo: v(0.018, 0.045, 0.038), roughness: 0.96 }
-    let u = bloodshot.ease_at(bloodshot.Ease.Bezier { x1: 0.38, y1: 0.0, x2: 0.21, y2: 1.0 }, ui.clamp01(t / bloodshot.secs(bloodshot.ms(10000))))
-    let x = -2.4 + 4.8*u
-    let y = 1.15 + 0.25*u
-    s.instance(r.body, bloodshot.Transform3D.at(v(x, y, 0.0)).scaled(0.15, 0.22, 0.18), dark)
-    s.instance(r.head, bloodshot.Transform3D.at(v(x, y + 0.24, 0.0)).scaled(0.095, 0.095, 0.095), dark)
-    s.instance(r.abdomen, bloodshot.Transform3D.at(v(x, y - 0.13, 0.015)).scaled(0.13, 0.16, 0.14), glow)
-    s.instance(r.wing, bloodshot.Transform3D.at(v(x - 0.16, y + 0.08, -0.02)).scaled(0.19, 0.045, 0.11), wingmat)
-    s.instance(r.wing, bloodshot.Transform3D.at(v(x + 0.16, y + 0.08, -0.02)).scaled(0.19, 0.045, 0.11), wingmat)
+
+    let shell = bloodshot.Material3D {
+        albedo: v(0.035, 0.055, 0.052), metallic: 0.72, roughness: 0.24
+        clearcoat: 0.42, coat_roughness: 0.12, coat_ior: 1.48
+    }
+    let headmat = bloodshot.Material3D {
+        albedo: v(0.018, 0.028, 0.032), metallic: 0.58, roughness: 0.19
+        clearcoat: 0.5, coat_roughness: 0.09
+    }
+    let wingmat = bloodshot.Material3D {
+        albedo: v(0.20, 0.42, 0.47), roughness: 0.18, base_ior: 1.36
+        diffuse_transmission: 0.32, clearcoat: 0.22, coat_roughness: 0.1
+    }
+    let glow = bloodshot.Material3D {
+        albedo: v(0.12, 0.075, 0.012), roughness: 0.28
+        emission: v(8.0, 3.6, 0.42)
+    }
+    let eye = bloodshot.Material3D {
+        albedo: v(0.004, 0.008, 0.012), metallic: 0.82, roughness: 0.08
+        clearcoat: 0.8, coat_roughness: 0.045
+    }
+    let leafmat = bloodshot.Material3D {
+        albedo: v(0.035, 0.19, 0.105), roughness: 0.34
+        diffuse_transmission: 0.18, subsurface: 0.0
+        clearcoat: 0.16, coat_roughness: 0.24, weathering: bloodshot.Weathering {}
+    }
+    let leafback = bloodshot.Material3D { albedo: v(0.018, 0.075, 0.052), roughness: 0.62 }
+    let stemmat = bloodshot.Material3D { albedo: v(0.08, 0.19, 0.09), roughness: 0.58 }
+    let water = bloodshot.Material3D { albedo: v(0.52, 0.72, 0.78), ior: 1.333, roughness: 0.035, transparent_shadows: true }
+    let ground = bloodshot.Material3D { albedo: v(0.012, 0.025, 0.032), roughness: 0.92 }
+
+    let u = ui.clamp01(t / bloodshot.secs(bloodshot.ms(10000)))
+    let drift = std.f32.sin(t * 2.0) * 0.12
+    let flutter = std.f32.sin(t * 26.0) * 0.12
+    let x = 0.05 + drift
+    let y = 1.42 + 0.10 * std.f32.sin(t * 1.7)
+
+    // Firefly silhouette: thorax, head, three glowing abdominal segments, glossy eyes.
+    s.instance(r.thorax, bloodshot.Transform3D.at(v(x, y, 0.0)).scaled(0.36, 0.22, 0.22), shell)
+    s.instance(r.head, bloodshot.Transform3D.at(v(x + 0.37, y + 0.07, 0.015)).scaled(0.19, 0.17, 0.17), headmat)
+    s.instance(r.abdomen, bloodshot.Transform3D.at(v(x - 0.34, y - 0.015, 0.0)).scaled(0.24, 0.17, 0.17), glow)
+    s.instance(r.abdomen, bloodshot.Transform3D.at(v(x - 0.53, y - 0.015, 0.0)).scaled(0.15, 0.145, 0.145), glow)
+    s.instance(r.abdomen, bloodshot.Transform3D.at(v(x - 0.65, y - 0.005, 0.0)).scaled(0.085, 0.11, 0.11), glow)
+    s.instance(r.eye, bloodshot.Transform3D.at(v(x + 0.47, y + 0.12, 0.145)).scaled(0.072, 0.085, 0.055), eye)
+    s.instance(r.eye, bloodshot.Transform3D.at(v(x + 0.47, y + 0.12, -0.145)).scaled(0.072, 0.085, 0.055), eye)
+
+    // Four thin iridescent wings, animated as a restrained flutter.
+    s.instance(r.wing, bloodshot.Transform3D.at(v(x - 0.08, y + 0.19, -0.19)).yaw(-0.32 + flutter).pitch(0.20).scaled(0.34, 0.035, 0.14), wingmat)
+    s.instance(r.wing, bloodshot.Transform3D.at(v(x + 0.12, y + 0.20, 0.19)).yaw(0.32 - flutter).pitch(-0.18).scaled(0.34, 0.035, 0.14), wingmat)
+    s.instance(r.wing, bloodshot.Transform3D.at(v(x - 0.30, y + 0.16, -0.15)).yaw(-0.48 - flutter).pitch(0.10).scaled(0.27, 0.026, 0.105), wingmat)
+    s.instance(r.wing, bloodshot.Transform3D.at(v(x - 0.12, y + 0.17, 0.15)).yaw(0.48 + flutter).pitch(-0.10).scaled(0.27, 0.026, 0.105), wingmat)
+
+    // Antennae and six fine legs.
+    s.instance(r.antenna, bloodshot.Transform3D.align_y(v(x + 0.48, y + 0.20, 0.07), v(0.20, 0.34, 0.0)).scaled(0.018, 0.22, 0.018), shell)
+    s.instance(r.antenna, bloodshot.Transform3D.align_y(v(x + 0.48, y + 0.20, -0.07), v(0.18, 0.32, 0.0)).scaled(0.018, 0.20, 0.018), shell)
+    s.instance(r.leg, bloodshot.Transform3D.align_y(v(x + 0.10, y - 0.12, 0.12), v(0.08, -0.34, 0.28)).scaled(0.018, 0.19, 0.018), shell)
+    s.instance(r.leg, bloodshot.Transform3D.align_y(v(x - 0.06, y - 0.12, 0.10), v(-0.08, -0.35, 0.25)).scaled(0.016, 0.20, 0.016), shell)
+    s.instance(r.leg, bloodshot.Transform3D.align_y(v(x - 0.28, y - 0.12, 0.08), v(-0.22, -0.30, 0.20)).scaled(0.016, 0.18, 0.016), shell)
+    s.instance(r.leg, bloodshot.Transform3D.align_y(v(x + 0.10, y - 0.12, -0.12), v(0.08, -0.34, -0.28)).scaled(0.018, 0.19, 0.018), shell)
+    s.instance(r.leg, bloodshot.Transform3D.align_y(v(x - 0.06, y - 0.12, -0.10), v(-0.08, -0.35, -0.25)).scaled(0.016, 0.20, 0.016), shell)
+    s.instance(r.leg, bloodshot.Transform3D.align_y(v(x - 0.28, y - 0.12, -0.08), v(-0.22, -0.30, -0.20)).scaled(0.016, 0.18, 0.016), shell)
+
+    // Layered leaves frame the hero at different focus distances.
+    s.instance(r.stem, bloodshot.Transform3D.align_y(v(-2.2, 0.25, -0.55), v(0.55, 1.45, 0.05)).scaled(0.035, 1.05, 0.035), stemmat)
+    s.instance(r.leaf, bloodshot.Transform3D.at(v(-1.85, 0.82, -0.48)).yaw(-0.50).pitch(0.28).scaled(0.78, 0.065, 0.28), leafmat)
+    s.instance(r.leaf, bloodshot.Transform3D.at(v(-1.35, 1.32, -0.70)).yaw(0.65).pitch(-0.22).scaled(0.68, 0.055, 0.24), leafback)
+    s.instance(r.leaf, bloodshot.Transform3D.at(v(2.05, 0.55, -0.75)).yaw(0.45).pitch(-0.2).scaled(0.92, 0.075, 0.32), leafmat)
+    s.instance(r.leaf, bloodshot.Transform3D.at(v(2.45, 1.18, -1.05)).yaw(-0.58).pitch(0.24).scaled(0.74, 0.06, 0.26), leafback)
+    s.instance(r.leaf, bloodshot.Transform3D.at(v(-2.65, 1.95, -1.55)).yaw(0.35).scaled(0.88, 0.07, 0.29), leafmat)
+    s.instance(r.leaf, bloodshot.Transform3D.at(v(2.85, 2.0, -1.8)).yaw(-0.42).scaled(0.82, 0.065, 0.27), leafmat)
+    // Foreground foliage deliberately soft, creating a natural macro frame.
+    s.instance(r.leaf, bloodshot.Transform3D.at(v(-2.0, 0.02, 1.25)).yaw(0.45).pitch(0.25).scaled(1.05, 0.10, 0.38), leafmat)
+    s.instance(r.leaf, bloodshot.Transform3D.at(v(2.3, 0.08, 1.45)).yaw(-0.55).pitch(-0.2).scaled(1.12, 0.10, 0.40), leafmat)
+    s.instance(r.dew, bloodshot.Transform3D.at(v(-1.78, 0.99, -0.35)).scaled(0.075, 0.09, 0.075), water)
+    s.instance(r.dew, bloodshot.Transform3D.at(v(2.30, 0.73, -0.55)).scaled(0.065, 0.08, 0.065), water)
+    s.instance(r.dew, bloodshot.Transform3D.at(v(-2.55, 2.02, -1.40)).scaled(0.045, 0.055, 0.045), water)
     s.instance(r.floor, bloodshot.Transform3D {}, ground)
-    // Repeated leaf clusters create foreground framing and depth.
-    s.instance(r.leaf, bloodshot.Transform3D.at(v(-2.7, 0.35, -0.5)).scaled(0.72, 0.18, 0.32), leafmat)
-    s.instance(r.leaf, bloodshot.Transform3D.at(v(-1.9, 0.72, -1.1)).scaled(0.65, 0.16, 0.28), leafmat)
-    s.instance(r.leaf, bloodshot.Transform3D.at(v(2.35, 0.45, -0.8)).scaled(0.82, 0.2, 0.34), leafmat)
-    s.instance(r.leaf, bloodshot.Transform3D.at(v(3.0, 1.15, -1.3)).scaled(0.62, 0.16, 0.27), leafmat)
+
+    // Three deliberately shaped studio sources: warm key, cool rim, soft overhead fill.
     let up = v(0.0, 1.0, 0.0)
-    s.area_light(r.card, v(-3.0, 4.5, 3.0), v(0.0, 0.7, 0.0), up, 3.0, 3.0, v(42.0, 72.0, 68.0))
-    s.area_light(r.card, v(2.8, 3.0, -2.0), v(0.0, 1.0, 0.0), up, 2.0, 2.0, v(90.0, 62.0, 25.0))
+    let target = v(0.0, 1.25, 0.0)
+    s.area_light(r.card, v(-2.6, 3.7, 3.0), target, up, 2.2, 2.8, v(78.0, 112.0, 126.0))
+    s.area_light(r.card, v(2.8, 2.7, -2.7), target, up, 1.5, 2.3, v(128.0, 72.0, 34.0))
+    s.area_light(r.card, v(0.2, 4.8, 0.3), target, up, 3.4, 2.0, v(38.0, 58.0, 72.0))
 }
 
 impl bloodshot.Painter for Firefly {
     fn draw(r: Firefly, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut view: ui.View<bloodshot.PreviewMsg>) {
-        view.stack("The Last Firefly", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut _view =>
+        view.stack("The Last Firefly — macro", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut _view =>
             let t = bloodshot.secs(sample.t_ns)
             let cam = camera(t)
             expose(r, mut stage.scene3d, cam, t)
             stage.set_cinema_grade(bloodshot.gpu.CinemaGrade {
-                log_contrast: 1.08, bloom_threshold: 0.95, bloom_intensity: 0.28
-                bloom_radius_px: 28.0, vignette: 0.18
+                log_contrast: 1.02, bloom_threshold: 0.75, bloom_intensity: 0.52
+                bloom_radius_px: 34.0, vignette: 0.12
             })
         }
     }
@@ -70,23 +139,29 @@ impl bloodshot.Painter for Firefly {
 priv fn film() -> bloodshot.Scene<Firefly> fails { bloodshot.Error } {
     let g = bloodshot.Geometry3D {}
     let rig = Firefly {
-        body: g.add(bloodshot.Mesh3D.sphere(1.0, 3u64))
-        head: g.add(bloodshot.Mesh3D.icosphere(1.0, 2u32))
-        wing: g.add(bloodshot.Mesh3D.sphere(1.0, 2u64))
+        thorax: g.add(bloodshot.Mesh3D.icosphere(1.0, 3u32))
+        head: g.add(bloodshot.Mesh3D.icosphere(1.0, 3u32))
         abdomen: g.add(bloodshot.Mesh3D.icosphere(1.0, 3u32))
-        leaf: g.add(bloodshot.Mesh3D.sphere(1.0, 2u64))
+        eye: g.add(bloodshot.Mesh3D.icosphere(1.0, 2u32))
+        wing: g.add(bloodshot.Mesh3D.sphere(1.0, 3u64))
+        antenna: g.add(bloodshot.Mesh3D.cylinder(1.0, 1.0, 12u32, true))
+        leg: g.add(bloodshot.Mesh3D.cylinder(1.0, 1.0, 8u32, true))
+        leaf: g.add(bloodshot.Mesh3D.icosphere(1.0, 3u32))
+        stem: g.add(bloodshot.Mesh3D.cylinder(1.0, 1.0, 12u32, true))
+        dew: g.add(bloodshot.Mesh3D.icosphere(1.0, 3u32))
         floor: g.add(bloodshot.Mesh3D.cyclorama(30.0, 10.0, -8.0, 3.6, 12.0))
         card: g.add(bloodshot.Mesh3D.panel())
     }
     let seq = bloodshot.Seq.new()
-    let _ = seq.beat("A tiny light wakes")
+    let _ = seq.beat("A warm light in the dark")
     seq.seek(bloodshot.ms(3000))
-    let _ = seq.beat("The firefly crosses the greenhouse")
+    let _ = seq.beat("A living jewel takes flight")
     seq.seek(bloodshot.ms(7000))
-    let _ = seq.beat("The garden answers with light")
+    let _ = seq.beat("The garden glows")
     seq.seek(bloodshot.ms(10000))
     bloodshot.Scene<Firefly> {
-        title: "The Last Firefly", duration_ns: bloodshot.ms(10000)
+        title: "The Last Firefly — cinematic macro"
+        duration_ns: bloodshot.ms(10000)
         rig: move rig, geometry: move g, spec: bloodshot.CanvasSpec.hd1080p60()
         tl: seq.compile_timeline()?, audio: []
     }
@@ -100,7 +175,5 @@ pub fn run() -> u8 needs {
 }
 
 pub fn main() -> u8 fails { bloodshot.Error } {
-    provide { bloodshot.FilmHost } {
-        run()?
-    }
+    provide { bloodshot.FilmHost } { run()? }
 }
