@@ -1,23 +1,29 @@
-# Explainer Video short-story test
+# Production test script — A One-Way Ticket on the Wind
 
-## Working title
-**A One-Way Ticket on the Wind**
+**Engine:** https://github.com/doorlessai/explainer-video  
+**Style:** `teded-editorial-cutout` — hand-painted editorial paper theatre  
+**Test render:** 8 seconds, 16:9, 24 fps, silent, 960×540 preview render.
 
-## Story beat for the first preview
-A tiny dandelion seed with a traveler's suitcase waits on a gardener's palm. The gardener blows gently; the seed lifts away, its white parachute filaments unfurl into a striped paper canopy, and the little traveler begins an unexpected journey.
+## Logline
+A tiny dandelion-seed traveller with a red suitcase waits in a quiet orchard. A gardener's breath catches its parachute; the seed lifts into the breeze and begins an unexpected journey.
 
-## Engine and style
-- Engine: https://github.com/doorlessai/explainer-video
-- Style template: `teded-editorial-cutout` (TED-Ed-inspired rich editorial cutout / paper theatre).
-- Source demo title: "A One-Way Ticket on the Wind".
-- Preview: first 8 seconds, silent, 16:9, 24 fps, half-scale capture (960x540).
-- No AI image/video generation and no paid API calls. This is a deterministic Three.js + Canvas rendering test.
+## Timed direction
+- **0.0–1.5s — Establish:** layered orchard, distant cow and fence; gardener holds an open palm. The seed traveller and suitcase must read clearly.
+- **1.5–2.7s — Anticipation:** gentle push-in; gardener leans forward; leaves and grass react to the breeze.
+- **2.7–4.5s — Lift:** one visible breath ripple crosses frame. White filaments spread and the striped canopy unfolds; suitcase swings naturally.
+- **4.5–6.5s — Flight:** traveller rises diagonally; canopy ribs flex; orchard parallax creates depth.
+- **6.5–8.0s — Hero hold:** airborne traveller against the orchard, no title card or ending text.
 
-## Review checklist
-1. Confirm the seed character and suitcase are readable at phone size.
-2. Confirm the canopy visibly unfolds and the seed lifts, rather than looking like a static slide.
-3. Check paper grain, color contrast, edge detail and camera composition.
-4. Inspect the rendered MP4 and contact sheet before calling it a successful preview.
+## Visual direction
+Warm sage orchard, terracotta and cream paper shapes, visible paper grain, inked outlines, layered cutout depth and deliberate easing. Favor readable silhouettes and clear action.
 
-## Provenance
-The upstream repository is MIT-licensed. This branch clones the upstream repository during GitHub Actions rather than copying its entire engine into Runner. The tested upstream commit is recorded in the workflow logs.
+## Quality gates
+1. Character is identifiable at phone size.
+2. Parachute visibly unfolds and character travels through space.
+3. Meaningful frame-to-frame animation, not a slideshow.
+4. Foreground, middle-ground and background depth.
+5. Coherent outlines and colors; no clipping or malformed limbs.
+6. Inspect MP4, poster, animated WebP and contact sheet before judging.
+
+## Implementation note
+This is deterministic code animation, not generative AI footage. The upstream template already authors the orchard, gardener, traveller and canopy animation. The baseline renders its opening eight seconds unchanged to measure the template before custom scene development.
