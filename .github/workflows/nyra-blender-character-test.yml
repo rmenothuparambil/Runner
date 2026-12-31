@@ -1,0 +1,42 @@
+name: Nyra Blender character consistency test
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - nyra-blender-character-test
+    paths:
+      - 'blender/**'
+      - '.github/workflows/nyra-blender-character-test.yml'
+permissions:
+  contents: read
+  actions: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install Blender and FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender ffmpeg
+      - name: Render silent 3D test
+        env:
+          OUTPUT_DIR: render/nyra_test
+        run: |
+          mkdir -p "$OUTPUT_DIR"
+          blender -b -t 2 --python blender/nyra_character_test.py
+      - name: Assemble silent MP4
+        run: |
+          ffmpeg -y -framerate 24 -i render/nyra_test/frame_%04d.png -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p -movflags +faststart nyra-character-test-silent.mp4
+      - name: Upload preview and frames
+        uses: actions/upload-artifact@v4
+        with:
+          name: nyra-character-test-silent
+          path: |
+            nyra-character-test-silent.mp4
+            render/nyra_test/frame_0001.png
+            render/nyra_test/frame_0048.png
+            render/nyra_test/frame_0096.png
+          retention-days: 14
