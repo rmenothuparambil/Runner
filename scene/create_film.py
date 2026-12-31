@@ -66,12 +66,38 @@ mesh=bpy.data.meshes.new('dense ocean surface');mesh.from_pydata(verts,[],faces)
 sea=bpy.data.objects.new('rolling open ocean',mesh);scene.collection.objects.link(sea);smooth(sea,ocean)
 for poly in mesh.polygons:poly.use_smooth=True
 sub=sea.modifiers.new('wave surface smoothing','SUBSURF');sub.levels=1
-# steep dark headland from layered irregular rock masses
-uv('main black headland',(0,1,.45),(5.4,4.0,1.55),granite,48,24)
-for i in range(30):
- x=random.uniform(-6,6);y=random.uniform(-2.2,4.2);z=random.uniform(-.1,.9)
- o=uv('fractured cliff rock',(x,y,z),(random.uniform(.45,1.35),random.uniform(.45,1.1),random.uniform(.35,1.0)),granite,20,12)
- o.rotation_euler=(random.random()*.4,random.random()*.5,random.random()*3)
+# Rugged, triangulated headland: a true irregular terrain mesh, not a smooth sphere.
+# A broad plateau rises into broken shoulders and steep coastal faces.
+tx=100; ty=84; terrain_verts=[]; terrain_faces=[]
+for j in range(ty):
+ y=-3.8+j*9.0/(ty-1)
+ for i in range(tx):
+  x=-6.8+i*13.6/(tx-1)
+  core=math.exp(-((x/5.1)**4)-(((y-1.0)/4.0)**4))
+  ridge=(.22*math.sin(x*2.7+y*1.9)+.13*math.sin(x*5.1-y*3.4)+.08*math.cos(y*7.2+x*1.3))
+  edge=max(0.0,min(1.0,core))
+  z=-.42+edge*(1.15+ridge)
+  # A broken raised spine behind the tower creates a non-uniform skyline.
+  z += .42*math.exp(-((x+2.2)**2/2.8+(y-2.5)**2/1.8))*edge
+  terrain_verts.append((x,y,z))
+for j in range(ty-1):
+ for i in range(tx-1):
+  a=j*tx+i
+  terrain_faces.extend([(a,a+1,a+tx+1),(a,a+tx+1,a+tx)])
+terrain_mesh=bpy.data.meshes.new('eroded coastal headland triangulated mesh')
+terrain_mesh.from_pydata(terrain_verts,[],terrain_faces);terrain_mesh.update()
+headland=bpy.data.objects.new('rugged sculpted coastal headland',terrain_mesh);scene.collection.objects.link(headland)
+headland.data.materials.append(granite);headland.data.materials.append(ledge if 'ledge' in locals() else granite)
+for poly in terrain_mesh.polygons:
+ poly.material_index=1 if random.random()<.24 else 0
+for p in terrain_mesh.polygons:p.use_smooth=False
+bev=headland.modifiers.new('subtle eroded edge softening','BEVEL');bev.width=.035;bev.segments=2
+# Distinct broken rock plates around the cliff rim.
+for i in range(42):
+ x=random.uniform(-6.0,6.0);y=random.uniform(-2.7,4.6)
+ z=random.uniform(-.05,.55)
+ o=uv('fractured basalt shoulder',(x,y,z),(random.uniform(.28,.9),random.uniform(.35,.85),random.uniform(.16,.48)),granite,16,10)
+ o.rotation_euler=(random.uniform(-.35,.35),random.uniform(-.5,.5),random.random()*math.tau)
 # lighthouse tapered masonry tower, set on cliff
 cylinder('lighthouse stone foundation',(0,0,2.0),1.18,.55,granite)
 cylinder('tapered lighthouse shaft',(0,0,5.0),.82,5.7,white,r2=.57)
@@ -97,9 +123,10 @@ cylinder('roof finial',(0,0,9.49),.09,.24,metal,20,r2=.015)
 ld=bpy.data.lights.new('rotating beacon','SPOT');lo=bpy.data.objects.new('rotating beacon',ld);scene.collection.objects.link(lo);lo.location=(0,0,8.58);ld.energy=1800;ld.color=(1,.53,.22);ld.spot_size=math.radians(48);ld.spot_blend=.42
 # translucent beam cone
 beam_mat=bpy.data.materials.new('subtle amber light beam');beam_mat.diffuse_color=(1,.48,.16,.12);beam_mat.use_nodes=True
-bp=beam_mat.node_tree.nodes.get('Principled BSDF');bp.inputs['Base Color'].default_value=(1,.45,.13,1);bp.inputs['Alpha'].default_value=.075;bp.inputs['Emission Color'].default_value=(1,.28,.06,1);bp.inputs['Emission Strength'].default_value=.4
+bp=beam_mat.node_tree.nodes.get('Principled BSDF');bp.inputs['Base Color'].default_value=(1,.45,.13,1);bp.inputs['Alpha'].default_value=.035;bp.inputs['Emission Color'].default_value=(1,.28,.06,1);bp.inputs['Emission Strength'].default_value=.22
 beam_mat.blend_method='BLEND'
-beam=cylinder('visible beacon beam',(0,0,8.58),.15,1.0,beam_mat,48,r2=3.5);beam.rotation_euler[1]=math.radians(90);beam.location=(1.9,0,8.58)
+# Long, narrow-at-source light shaft that expands gradually into sea mist.
+beam=cylinder('visible beacon beam',(7.0,0,8.58),.13,13.0,beam_mat,64,r2=2.35);beam.rotation_euler[1]=math.radians(90)
 # rail posts around gallery
 for i in range(24):
  a=i*math.tau/24;x=.83*math.sin(a);y=.83*math.cos(a)
@@ -164,13 +191,14 @@ for i in range(24):
  x=random.uniform(-5.4,5.4); y=random.uniform(-1.9,3.9); z=random.uniform(.1,1.1)
  o=uv('angular cliff outcrop',(x,y,z),(random.uniform(.35,1.0),random.uniform(.35,.85),random.uniform(.12,.32)),ledge,16,10)
  o.rotation_euler=(random.uniform(-.3,.3),random.uniform(-.5,.5),random.random()*math.tau)
-# Foamy wave lines instead of isolated white blobs.
-for row in range(3):
- y=-5.0-row*1.25
- for i in range(13):
-  x=-8.0+i*1.3+random.uniform(-.25,.25)
-  crest=uv('wind-torn surf foam',(x,y+random.uniform(-.3,.3),-.02),(random.uniform(.35,.85),random.uniform(.055,.12),.035),foam,16,8)
-  crest.rotation_euler[2]=random.uniform(-.18,.18)
+# Continuous broken surf ribbons: narrow irregular curves follow the wave fronts.
+for row in range(4):
+ cu=bpy.data.curves.new('foaming breaker ribbon','CURVE');cu.dimensions='3D';cu.resolution_u=2;cu.bevel_depth=.035 if row<2 else .022;cu.bevel_resolution=2
+ sp=cu.splines.new('POLY');pts=96;sp.points.add(pts-1)
+ for q in range(pts):
+  x=-10+q*20/(pts-1);y=-5.0-row*1.05+.22*math.sin(x*.85+row)+.08*math.sin(x*2.1)
+  sp.points[q].co=(x,y,-.035+.025*math.sin(x*1.4+row),1)
+ ob=bpy.data.objects.new('continuous wind-torn surf foam',cu);scene.collection.objects.link(ob);ob.data.materials.append(foam)
 # Add subtle fine-grain surface variation to the ocean through a second-scale bump.
 on=ocean.node_tree.nodes; op=on.get('Principled BSDF')
 micro=on.new('ShaderNodeTexNoise');micro.inputs['Scale'].default_value=115;micro.inputs['Detail'].default_value=3
@@ -188,9 +216,9 @@ for i in range(85):
  o=cylinder('fine rain streak',(x,y,z),.006,random.uniform(.12,.32),rainmat,6)
  o.rotation_euler[0]=random.uniform(-.12,.12)
 # cinematic cameras: wide establishing, low wave angle, lantern close-up
-bpy.ops.object.camera_add(location=(14,-22,9));cam=bpy.context.object;cam.name='cinematic camera';scene.camera=cam;cam.data.lens=48
+bpy.ops.object.camera_add(location=(14,-22,9));cam=bpy.context.object;cam.name='cinematic camera';scene.camera=cam;cam.data.lens=42
 # keyed camera positions, three deliberate shot sizes
-shots=[(1,(17,-29,12.5),(0,0,4.45),38),(6,(16.5,-28,12.1),(0,0,4.45),39),(11,(15.8,-27,11.8),(0,0,4.5),40),(15,(15.2,-26,11.5),(0,0,4.55),41)]
+shots=[(1,(18,-33,13.0),(0,0,4.25),42),(6,(17.7,-32.5,12.8),(0,0,4.25),42),(11,(17.2,-32,12.5),(0,0,4.3),43),(15,(16.8,-31.5,12.3),(0,0,4.35),43)]
 for f,loc,target,lens in shots:
  cam.location=loc;aim(cam,target);cam.data.lens=lens
  cam.keyframe_insert(data_path='location',frame=f);cam.keyframe_insert(data_path='rotation_euler',frame=f);cam.data.keyframe_insert(data_path='lens',frame=f)
