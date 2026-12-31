@@ -1,56 +1,48 @@
-name: SORYNTH Cinematic Test Render
-
+name: Pip Otter papercut silent micro-preview
 on:
   push:
-    branches: [main]
+    branches:
+      - papercut-documentary-smoke-test
     paths:
       - 'scene/create_film.py'
       - '.github/workflows/render.yml'
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
   render:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
-      - name: Check out project
-        uses: actions/checkout@v4
-
+      - uses: actions/checkout@v4
       - name: Install Blender and FFmpeg
         run: |
           sudo apt-get update
           sudo apt-get install -y blender ffmpeg libegl1 libgl1 libglx0 libx11-6 libxrender1 libxfixes3 libxi6 libxkbcommon0 libsm6
           blender --version
-          ffmpeg -version | head -n 2
-
-      - name: Render the 3D scene
+      - name: Render 15 silent frames
+        env:
+          OTTER_STYLE: papercut
         run: |
           mkdir -p output
           blender --background --python scene/create_film.py
           test -f output/frame_0001.png
-          test -f output/frame_0096.png
-          test -f output/ambience.wav
-
-      - name: Assemble MP4
+          test -f output/frame_0015.png
+      - name: Assemble silent preview and contact sheet
         run: |
-          ffmpeg -y -framerate 12 -start_number 1 -i output/frame_%04d.png \
-            -i output/ambience.wav -t 8 \
-            -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p \
-            -c:a aac -b:a 128k -movflags +faststart \
-            output/The_Little_Elephant_and_the_Hidden_River.mp4
-          ffmpeg -y -i output/The_Little_Elephant_and_the_Hidden_River.mp4 \
-            -ss 4 -frames:v 1 -q:v 2 output/preview.jpg
-
-      - name: Upload finished film
+          ffmpeg -y -framerate 6 -i output/frame_%04d.png -c:v libx264 -preset veryfast -crf 19 -pix_fmt yuv420p -movflags +faststart output/pip-otter-papercut-silent.mp4
+          ffmpeg -y -framerate 1 -i output/frame_%04d.png -vf "select='not(mod(n,3))',scale=320:-1,tile=3x2" -frames:v 1 output/contact-sheet.png
+      - name: Upload MP4 and detailed frames
         uses: actions/upload-artifact@v4
         with:
-          name: SORYNTH-Elephant-First-Test
+          name: pip-otter-papercut-silent-preview
           path: |
-            output/The_Little_Elephant_and_the_Hidden_River.mp4
-            output/preview.jpg
-            output/ambience.wav
+            output/pip-otter-papercut-silent.mp4
+            output/contact-sheet.png
+            output/frame_0001.png
+            output/frame_0004.png
+            output/frame_0008.png
+            output/frame_0012.png
+            output/frame_0015.png
           if-no-files-found: error
           retention-days: 14
