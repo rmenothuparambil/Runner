@@ -1,100 +1,92 @@
-/// Milo's Moonlight Garden: a fully procedural, code-built 3D scene.
-namespace bloodshot.milo
+/// The Last Firefly: a procedural, code-built 3D night-garden scene.
+namespace bloodshot.firefly
 
 priv fn v(x: f32, y: f32, z: f32) -> bloodshot.V3 { bloodshot.v3(x, y, z) }
 
 priv fn camera(t: f32) -> bloodshot.Camera3D {
-    let u = bloodshot.ease_at(bloodshot.Ease.Bezier { x1: 0.38, y1: 0.0, x2: 0.21, y2: 1.0 }, ui.clamp01(t / bloodshot.secs(bloodshot.ms(2000))))
-    let eye = v(3.0 - 0.65*u, 2.45 + 0.18*u, 6.6 - 0.65*u)
-    let aim = v(0.0, 1.0 + 0.12*u, 0.0)
+    let u = bloodshot.ease_at(bloodshot.Ease.Bezier { x1: 0.38, y1: 0.0, x2: 0.21, y2: 1.0 }, ui.clamp01(t / bloodshot.secs(bloodshot.ms(10000))))
+    let eye = v(-0.4 + 0.55*u, 2.2 + 0.1*u, 7.2 - 1.35*u)
+    let aim = v(-0.2 + 0.35*u, 1.0, 0.0)
     let forward = aim.sub(eye).unit()
-    let focus = v(0.0, 1.05, 0.0).sub(eye).dot(forward)
+    let focus = v(0.0, 1.0, 0.0).sub(eye).dot(forward)
     bloodshot.Camera3D.photograph(eye, aim, focus, 0.36, 0.52, 0.0)
 }
 
 @derive(Copy)
-pub struct Milo {
+pub struct Firefly {
     priv body: bloodshot.MeshId
     priv head: bloodshot.MeshId
-    priv ear: bloodshot.MeshId
-    priv pot: bloodshot.MeshId
-    priv soil: bloodshot.MeshId
-    priv seed: bloodshot.MeshId
-    priv stem: bloodshot.MeshId
-    priv bloom: bloodshot.MeshId
+    priv wing: bloodshot.MeshId
+    priv abdomen: bloodshot.MeshId
+    priv leaf: bloodshot.MeshId
     priv floor: bloodshot.MeshId
     priv card: bloodshot.MeshId
 }
 
-priv fn expose(r: Milo, mut s: bloodshot.Scene3D, cam: bloodshot.Camera3D, t: f32) {
+priv fn expose(r: Firefly, mut s: bloodshot.Scene3D, cam: bloodshot.Camera3D, t: f32) {
     s.begin_shutter(cam, cam, bloodshot.Trace3D {
-        spp: 12u32, bounces: 4u32, sample_key: .Some(51u64)
-        denoise_passes: 2u32, coverage_filter: 0.62
-        environment: v(0.12, 0.16, 0.23), exposure: 1.25
+        spp: 16u32, bounces: 5u32, sample_key: .Some(93u64)
+        denoise_passes: 3u32, coverage_filter: 0.62
+        environment: v(0.025, 0.075, 0.095), exposure: 1.12
     })
-    let skin = bloodshot.Material3D { albedo: v(0.72, 0.43, 0.27), roughness: 0.58 }
-    let shirt = bloodshot.Material3D { albedo: v(0.055, 0.12, 0.24), roughness: 0.72 }
-    let terracotta = bloodshot.Material3D { albedo: v(0.48, 0.12, 0.075), roughness: 0.58 }
-    let earth = bloodshot.Material3D { albedo: v(0.12, 0.075, 0.045), roughness: 0.92 }
-    let gold = bloodshot.Material3D { albedo: v(0.95, 0.55, 0.055), metallic: 0.55, roughness: 0.18 }
-    let leaf = bloodshot.Material3D { albedo: v(0.10, 0.38, 0.19), roughness: 0.48 }
-    let flower = bloodshot.Material3D { albedo: v(0.62, 0.28, 0.92), roughness: 0.34 }
-    let dark = bloodshot.Material3D { albedo: v(0.025, 0.035, 0.055), roughness: 0.8 }
-
-    let growth = ui.clamp01((t - bloodshot.secs(bloodshot.ms(450))) / bloodshot.secs(bloodshot.ms(1300)))
-    let flower_y = 0.72 + 0.85*growth
-    s.instance(r.body, bloodshot.Transform3D.at(v(-0.85, 0.78, 0.0)).scaled(0.43, 0.62, 0.32), shirt)
-    s.instance(r.head, bloodshot.Transform3D.at(v(-0.85, 1.62, 0.0)).scaled(0.38, 0.42, 0.35), skin)
-    s.instance(r.ear, bloodshot.Transform3D.at(v(-1.18, 1.68, 0.0)).scaled(0.12, 0.16, 0.12), skin)
-    s.instance(r.ear, bloodshot.Transform3D.at(v(-0.52, 1.68, 0.0)).scaled(0.12, 0.16, 0.12), skin)
-    s.instance(r.pot, bloodshot.Transform3D.at(v(0.72, 0.31, 0.0)).scaled(0.60, 0.32, 0.54), terracotta)
-    s.instance(r.soil, bloodshot.Transform3D.at(v(0.72, 0.55, 0.0)).scaled(0.48, 0.06, 0.43), earth)
-    s.instance(r.seed, bloodshot.Transform3D.at(v(0.72, 0.66 + 0.22*growth, 0.0)).scaled(0.11, 0.15, 0.11), gold)
-    s.instance(r.stem, bloodshot.Transform3D.at(v(0.72, 0.65 + 0.48*growth, 0.0)).scaled(0.045, 0.40*growth + 0.02, 0.045), leaf)
-    s.instance(r.bloom, bloodshot.Transform3D.at(v(0.72, flower_y, 0.0)).scaled(0.24*growth + 0.025, 0.24*growth + 0.025, 0.24*growth + 0.025), flower)
-    s.instance(r.floor, bloodshot.Transform3D {}, dark)
+    let dark = bloodshot.Material3D { albedo: v(0.025, 0.045, 0.052), roughness: 0.48 }
+    let wingmat = bloodshot.Material3D { albedo: v(0.32, 0.58, 0.62), metallic: 0.08, roughness: 0.22 }
+    let glow = bloodshot.Material3D { albedo: v(1.0, 0.68, 0.16), metallic: 0.1, roughness: 0.18 }
+    let leafmat = bloodshot.Material3D { albedo: v(0.055, 0.24, 0.15), roughness: 0.78 }
+    let ground = bloodshot.Material3D { albedo: v(0.018, 0.045, 0.038), roughness: 0.96 }
+    let u = bloodshot.ease_at(bloodshot.Ease.Bezier { x1: 0.38, y1: 0.0, x2: 0.21, y2: 1.0 }, ui.clamp01(t / bloodshot.secs(bloodshot.ms(10000))))
+    let x = -2.4 + 4.8*u
+    let y = 1.15 + 0.25*u
+    s.instance(r.body, bloodshot.Transform3D.at(v(x, y, 0.0)).scaled(0.15, 0.22, 0.18), dark)
+    s.instance(r.head, bloodshot.Transform3D.at(v(x, y + 0.24, 0.0)).scaled(0.095, 0.095, 0.095), dark)
+    s.instance(r.abdomen, bloodshot.Transform3D.at(v(x, y - 0.13, 0.015)).scaled(0.13, 0.16, 0.14), glow)
+    s.instance(r.wing, bloodshot.Transform3D.at(v(x - 0.16, y + 0.08, -0.02)).scaled(0.19, 0.045, 0.11), wingmat)
+    s.instance(r.wing, bloodshot.Transform3D.at(v(x + 0.16, y + 0.08, -0.02)).scaled(0.19, 0.045, 0.11), wingmat)
+    s.instance(r.floor, bloodshot.Transform3D {}, ground)
+    // Repeated leaf clusters create foreground framing and depth.
+    s.instance(r.leaf, bloodshot.Transform3D.at(v(-2.7, 0.35, -0.5)).scaled(0.72, 0.18, 0.32), leafmat)
+    s.instance(r.leaf, bloodshot.Transform3D.at(v(-1.9, 0.72, -1.1)).scaled(0.65, 0.16, 0.28), leafmat)
+    s.instance(r.leaf, bloodshot.Transform3D.at(v(2.35, 0.45, -0.8)).scaled(0.82, 0.2, 0.34), leafmat)
+    s.instance(r.leaf, bloodshot.Transform3D.at(v(3.0, 1.15, -1.3)).scaled(0.62, 0.16, 0.27), leafmat)
     let up = v(0.0, 1.0, 0.0)
-    s.area_light(r.card, v(-3.0, 4.0, 3.2), v(0.0, 0.8, 0.0), up, 3.2, 3.0, v(115.0, 130.0, 160.0))
-    s.area_light(r.card, v(2.8, 3.0, -2.0), v(0.0, 0.8, 0.0), up, 2.0, 2.8, v(120.0, 92.0, 58.0))
+    s.area_light(r.card, v(-3.0, 4.5, 3.0), v(0.0, 0.7, 0.0), up, 3.0, 3.0, v(42.0, 72.0, 68.0))
+    s.area_light(r.card, v(2.8, 3.0, -2.0), v(0.0, 1.0, 0.0), up, 2.0, 2.0, v(90.0, 62.0, 25.0))
 }
 
-impl bloodshot.Painter for Milo {
-    fn draw(r: Milo, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut view: ui.View<bloodshot.PreviewMsg>) {
-        view.stack("Milo's Moonlight Garden", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut _view =>
+impl bloodshot.Painter for Firefly {
+    fn draw(r: Firefly, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut view: ui.View<bloodshot.PreviewMsg>) {
+        view.stack("The Last Firefly", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut _view =>
             let t = bloodshot.secs(sample.t_ns)
             let cam = camera(t)
             expose(r, mut stage.scene3d, cam, t)
             stage.set_cinema_grade(bloodshot.gpu.CinemaGrade {
-                log_contrast: 1.04, bloom_threshold: 1.25, bloom_intensity: 0.12
-                bloom_radius_px: 22.0, vignette: 0.12
+                log_contrast: 1.08, bloom_threshold: 0.95, bloom_intensity: 0.28
+                bloom_radius_px: 28.0, vignette: 0.18
             })
         }
     }
 }
 
-priv fn film() -> bloodshot.Scene<Milo> fails { bloodshot.Error } {
+priv fn film() -> bloodshot.Scene<Firefly> fails { bloodshot.Error } {
     let g = bloodshot.Geometry3D {}
-    let rig = Milo {
-        body: g.add(bloodshot.Mesh3D.sphere(1.0, 2u64))
-        head: g.add(bloodshot.Mesh3D.sphere(1.0, 2u64))
-        ear: g.add(bloodshot.Mesh3D.sphere(1.0, 1u64))
-        pot: g.add(bloodshot.Mesh3D.cylinder(1.0, 1.0, 48u64, true))
-        soil: g.add(bloodshot.Mesh3D.cylinder(1.0, 1.0, 48u64, true))
-        seed: g.add(bloodshot.Mesh3D.icosphere(1.0, 2u32))
-        stem: g.add(bloodshot.Mesh3D.cylinder(1.0, 1.0, 16u64, true))
-        bloom: g.add(bloodshot.Mesh3D.icosphere(1.0, 2u32))
+    let rig = Firefly {
+        body: g.add(bloodshot.Mesh3D.sphere(1.0, 3u64))
+        head: g.add(bloodshot.Mesh3D.icosphere(1.0, 2u32))
+        wing: g.add(bloodshot.Mesh3D.sphere(1.0, 2u64))
+        abdomen: g.add(bloodshot.Mesh3D.icosphere(1.0, 3u32))
+        leaf: g.add(bloodshot.Mesh3D.sphere(1.0, 2u64))
         floor: g.add(bloodshot.Mesh3D.cyclorama(30.0, 10.0, -8.0, 3.6, 12.0))
         card: g.add(bloodshot.Mesh3D.panel())
     }
     let seq = bloodshot.Seq.new()
-    let _ = seq.beat("A moon seed")
-    seq.seek(bloodshot.ms(450))
-    let _ = seq.beat("The seed begins to glow")
-    seq.seek(bloodshot.ms(1250))
-    let _ = seq.beat("A moonflower blooms")
-    seq.seek(bloodshot.ms(2000))
-    bloodshot.Scene<Milo> {
-        title: "Milo's Moonlight Garden", duration_ns: bloodshot.ms(2000)
+    let _ = seq.beat("A tiny light wakes")
+    seq.seek(bloodshot.ms(3000))
+    let _ = seq.beat("The firefly crosses the greenhouse")
+    seq.seek(bloodshot.ms(7000))
+    let _ = seq.beat("The garden answers with light")
+    seq.seek(bloodshot.ms(10000))
+    bloodshot.Scene<Firefly> {
+        title: "The Last Firefly", duration_ns: bloodshot.ms(10000)
         rig: move rig, geometry: move g, spec: bloodshot.CanvasSpec.hd1080p60()
         tl: seq.compile_timeline()?, audio: []
     }
