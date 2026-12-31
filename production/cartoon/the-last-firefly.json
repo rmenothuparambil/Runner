@@ -1,0 +1,218 @@
+{
+  "schema_version": 2,
+  "kind": "script",
+  "id": "the-last-firefly",
+  "title": "The Last Firefly",
+  "revision": 1,
+  "fps": 24,
+  "width": 1920,
+  "height": 1080,
+  "story": "On a rainy night, three forest bears discover the last firefly trapped in an abandoned greenhouse. They follow its tiny golden light through wet leaves. When it reaches the garden, dozens of sleeping lights awaken.",
+  "bible": {
+    "style": "Premium hand-painted 2D storybook animation, expressive rounded characters, layered forest backgrounds, wet foliage, cinematic dusk lighting, deep teal shadows and warm golden bioluminescence. Keep all three bear characters on-model and consistent.",
+    "story": "Three bears discover the last firefly and follow it through a rainy forest to awaken a hidden garden.",
+    "continuity": "Same Papa Bear, Mama Bear and Baby Bear designs throughout. Silent film, no dialogue, no captions, no sound. Preserve forest set and character proportions."
+  },
+  "references": [],
+  "scenes": [
+    {
+      "id": "firefly_clearing",
+      "title": "The Firefly Clearing",
+      "description": "The three bears stop in a rain-soaked forest clearing and notice a tiny golden light among the leaves.",
+      "set": "bosque",
+      "cast": [
+        {
+          "id": "papa_oso",
+          "character": "papa_oso",
+          "start": {
+            "x": 370,
+            "y": 640,
+            "scale": 0.62,
+            "facing": 1,
+            "turn": 2,
+            "smile": 0.25,
+            "look_x": 0.9,
+            "look_y": 0.1,
+            "wear": "",
+            "item_l": "",
+            "item_r": "",
+            "hand_l": "closed",
+            "hand_r": "closed"
+          }
+        },
+        {
+          "id": "mama_osa",
+          "character": "mama_osa",
+          "start": {
+            "x": 270,
+            "y": 640,
+            "scale": 0.62,
+            "facing": 1,
+            "turn": 2,
+            "smile": 0.3,
+            "look_x": 0.9,
+            "look_y": 0.1,
+            "wear": "",
+            "item_l": "",
+            "item_r": "",
+            "hand_l": "closed",
+            "hand_r": "closed"
+          }
+        },
+        {
+          "id": "osito",
+          "character": "osito",
+          "start": {
+            "x": 170,
+            "y": 640,
+            "scale": 0.62,
+            "facing": 1,
+            "turn": 2,
+            "smile": 0.55,
+            "look_x": 0.9,
+            "look_y": 0.2,
+            "eye_open": 1.1,
+            "wear": "",
+            "item_l": "",
+            "item_r": "",
+            "hand_l": "closed",
+            "hand_r": "closed"
+          }
+        }
+      ],
+      "props": []
+    }
+  ],
+  "shots": [
+    {
+      "id": "s01",
+      "duration": 10,
+      "scene": "firefly_clearing",
+      "description": "A slow cinematic push through wet leaves reveals the three bears. They notice a tiny golden firefly, turn their heads together, then follow its glow as the clearing brightens.",
+      "actors": [
+        {
+          "id": "papa_oso",
+          "start": {
+            "x": 370,
+            "look_x": 0.7,
+            "look_y": 0
+          }
+        },
+        {
+          "id": "mama_osa",
+          "start": {
+            "x": 270,
+            "look_x": 0.7,
+            "look_y": 0
+          }
+        },
+        {
+          "id": "osito",
+          "start": {
+            "x": 170,
+            "look_x": 0.7,
+            "look_y": 0
+          }
+        }
+      ],
+      "props": [],
+      "actions": [
+        {
+          "on": "shot",
+          "do": "dof",
+          "value": 2
+        },
+        {
+          "on": "shot",
+          "do": "cam",
+          "t": 0,
+          "x": 570,
+          "y": 385,
+          "zoom": 1.08
+        },
+        {
+          "on": "shot",
+          "do": "cam",
+          "t": 10,
+          "x": 710,
+          "y": 355,
+          "zoom": 1.42,
+          "ease": "inout"
+        },
+        {
+          "on": "shot",
+          "do": "fade_in",
+          "dur": 0.7
+        },
+        {
+          "on": "papa_oso",
+          "do": "look",
+          "t": 2.2,
+          "x": 0.95,
+          "y": 0.1,
+          "dur": 0.5,
+          "head": 0.35
+        },
+        {
+          "on": "mama_osa",
+          "do": "look",
+          "t": 2.6,
+          "x": 0.95,
+          "y": 0.12,
+          "dur": 0.5,
+          "head": 0.35
+        },
+        {
+          "on": "osito",
+          "do": "look",
+          "t": 2.9,
+          "x": 0.95,
+          "y": 0.25,
+          "dur": 0.4,
+          "head": 0.45
+        },
+        {
+          "on": "papa_oso",
+          "do": "blink",
+          "times": [
+            1.5,
+            5.2,
+            8.6
+          ]
+        },
+        {
+          "on": "mama_osa",
+          "do": "blink",
+          "times": [
+            2,
+            5.8,
+            8.9
+          ]
+        },
+        {
+          "on": "osito",
+          "do": "blink",
+          "times": [
+            1.8,
+            4.7,
+            7.9
+          ]
+        },
+        {
+          "on": "papa_oso",
+          "do": "face",
+          "t": 3,
+          "name": "curious",
+          "dur": 0.6
+        },
+        {
+          "on": "osito",
+          "do": "face",
+          "t": 3.4,
+          "name": "happy",
+          "dur": 0.5
+        }
+      ]
+    }
+  ]
+}
