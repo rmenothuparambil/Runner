@@ -60,7 +60,7 @@ priv fn expose(r: Firefly, mut s: bloodshot.Scene3D, cam: bloodshot.Camera3D, t:
     let leafmat = bloodshot.Material3D {
         albedo: v(0.035, 0.19, 0.105), roughness: 0.34
         diffuse_transmission: 0.18, subsurface: 0.0
-        clearcoat: 0.16, coat_roughness: 0.24, weathering: bloodshot.Weathering {}
+        clearcoat: 0.16, coat_roughness: 0.24
     }
     let leafback = bloodshot.Material3D { albedo: v(0.018, 0.075, 0.052), roughness: 0.62 }
     let stemmat = bloodshot.Material3D { albedo: v(0.08, 0.19, 0.09), roughness: 0.58 }
@@ -144,8 +144,8 @@ priv fn film() -> bloodshot.Scene<Firefly> fails { bloodshot.Error } {
         abdomen: g.add(bloodshot.Mesh3D.icosphere(1.0, 3u32))
         eye: g.add(bloodshot.Mesh3D.icosphere(1.0, 2u32))
         wing: g.add(bloodshot.Mesh3D.sphere(1.0, 3u64))
-        antenna: g.add(bloodshot.Mesh3D.cylinder(1.0, 1.0, 12u32, true))
-        leg: g.add(bloodshot.Mesh3D.cylinder(1.0, 1.0, 8u32, true))
+        antenna: g.add(bloodshot.Mesh3D.cylinder(1.0, 1.0, 12u64, true))
+        leg: g.add(bloodshot.Mesh3D.cylinder(1.0, 1.0, 8u64, true))
         leaf: g.add(bloodshot.Mesh3D.icosphere(1.0, 3u32))
         stem: g.add(bloodshot.Mesh3D.cylinder(1.0, 1.0, 12u32, true))
         dew: g.add(bloodshot.Mesh3D.icosphere(1.0, 3u32))
