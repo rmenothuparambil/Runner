@@ -29,7 +29,7 @@ jobs:
           test -f output/frame_0015.png
       - name: Assemble silent MP4 and contact sheet
         run: |
-          ffmpeg -y -framerate 6 -start_number 1 -i output/frame_%04d.png -c:v libx264 -preset veryfast -crf 19 -pix_fmt yuv420p -movflags +faststart output/lighthouse-reality-test-silent.mp4
+          ffmpeg -y -framerate 6 -start_number 1 -i output/frame_%04d.png -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" -c:v libx264 -preset veryfast -crf 19 -pix_fmt yuv420p -movflags +faststart output/lighthouse-reality-test-silent.mp4
           ffmpeg -y -i output/lighthouse-reality-test-silent.mp4 -vf "select='eq(n,0)+eq(n,4)+eq(n,9)+eq(n,14)',scale=480:-1,tile=2x2" -frames:v 1 output/contact-sheet.jpg
           ffmpeg -y -i output/lighthouse-reality-test-silent.mp4 -ss 1.8 -frames:v 1 output/closeup.jpg
       - name: Upload render
