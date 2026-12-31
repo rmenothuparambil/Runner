@@ -11,7 +11,7 @@ for d in list(bpy.data.materials): bpy.data.materials.remove(d)
 scene=bpy.context.scene
 scene.render.engine='BLENDER_EEVEE'
 scene.eevee.taa_render_samples=12
-scene.render.resolution_x=720; scene.render.resolution_y=405; scene.render.resolution_percentage=100
+scene.render.resolution_x=720; scene.render.resolution_y=400; scene.render.resolution_percentage=100
 scene.render.fps=6; scene.frame_start=1; scene.frame_end=15
 scene.render.image_settings.file_format='PNG'; scene.render.film_transparent=False
 scene.view_settings.view_transform='Standard' if STYLE in ('papercut','cel') else 'AgX'
@@ -139,7 +139,7 @@ for i in range(44):
  tuft.rotation_euler[1]=side*random.uniform(-.25,.25)
 # set design-specific rendering language
 if STYLE=='papercut':
- scene.render.resolution_x=720; scene.render.resolution_y=405
+ scene.render.resolution_x=720; scene.render.resolution_y=400
  scene.view_settings.view_transform='Standard'
  # graphic layered paper look: orthographic, matte materials, distinct edge layers
  for m in [fur,fur_light,cream,inner,scarf,scarf_light]:
@@ -149,19 +149,19 @@ if STYLE=='papercut':
  for i in range(5):
   uv('layered paper halo',(0,1.4+i*.035,2.0), (2.15-i*.12,.035,2.15-i*.12), [scarf_light,cream,leaf,water,sand][i],48,24)
 elif STYLE=='cel':
- scene.render.resolution_x=720; scene.render.resolution_y=405
+ scene.render.resolution_x=720; scene.render.resolution_y=400
  scene.view_settings.view_transform='Standard'
  # graphic saturated palette and firm shadow bands
  for m in [fur,fur_light,cream,inner,scarf]:
   p=m.node_tree.nodes.get('Principled BSDF'); p.inputs['Roughness'].default_value=1
  bpy.ops.object.camera_add(location=(0,-9,3.0)); cam=bpy.context.object; cam.data.lens=48
 elif STYLE=='bloodshot':
- scene.render.resolution_x=720; scene.render.resolution_y=405
+ scene.render.resolution_x=720; scene.render.resolution_y=400
  # dramatic nocturnal color contrast, rich rim light and cinematic shadows
  world.node_tree.nodes['Background'].inputs[0].default_value=(.012,.008,.035,1)
  bpy.ops.object.camera_add(location=(0,-8.5,2.9)); cam=bpy.context.object; cam.data.lens=52
 elif STYLE=='zach':
- scene.render.resolution_x=720; scene.render.resolution_y=405
+ scene.render.resolution_x=720; scene.render.resolution_y=400
  # warm cinematic lighting, tactile materials and close lens depth
  bpy.ops.object.camera_add(location=(0,-8.2,2.85)); cam=bpy.context.object; cam.data.lens=55
 cam.rotation_euler=(Vector((0,.15,1.55))-cam.location).to_track_quat('-Z','Y').to_euler()
