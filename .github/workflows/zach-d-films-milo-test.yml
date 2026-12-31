@@ -1,5 +1,4 @@
-name: Zach D Films - Milo 6s 3D smoke test
-
+name: Zach D Films - The Last Firefly 10s silent preview
 on:
   push:
     branches: [zach-d-films-milo-smoke-test]
@@ -7,59 +6,42 @@ on:
       - '.github/workflows/zach-d-films-milo-test.yml'
       - 'production/zach-d-films/**'
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
-  render-milo:
+  render:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
-      - name: Checkout Runner test branch
-        uses: actions/checkout@v4
-
-      - name: Clone pinned MIT Zach D Films engine
+      - uses: actions/checkout@v4
+      - name: Clone pinned Zach D Films engine
         run: |
           git clone --depth 1 https://github.com/artemnovitckii/claude-animation-skills.git upstream
           git -C upstream checkout e225238a715e5533c0c8f1579eb159a2b849760a
           cp -R upstream/skills/zach-d-films/engine ./engine
           cp production/zach-d-films/shots.js ./engine/src/shots.js
-          printf '{"name":"runner-zach-milo-test","private":true,"type":"module"}\n' > engine/package.json
-          cd engine
-          npm install --no-audit --no-fund three@0.169.0 playwright@1.49.1
-
+          printf '{"name":"runner-zach-firefly","private":true,"type":"module"}\n' > engine/package.json
+          cd engine && npm install --no-audit --no-fund three@0.169.0 playwright@1.49.1
       - name: Install Chromium and FFmpeg
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg espeak-ng
-          cd engine
-          npx playwright install --with-deps chromium
-
-      - name: Render 6-second 3D animation
+          sudo apt-get install -y ffmpeg
+          cd engine && npx playwright install --with-deps chromium
+      - name: Render silent 10-second 3D preview
         working-directory: engine
         env:
           GL: swiftshader
           ANIM_BROWSER: bundled
         run: |
-          node render.mjs video milo-silent.mp4 18
-          test -s milo-silent.mp4
-          ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 milo-silent.mp4
-
-      - name: Generate narration and final MP4
-        working-directory: engine
-        run: |
-          espeak-ng -v en-us+f3 -s 148 -w milo-voice.wav "Milo found a little star. What a lovely surprise! He shared a smile, because sharing makes playtime brighter."
-          ffmpeg -y -i milo-silent.mp4 -i milo-voice.wav -filter_complex "[1:a]apad,volume=0.92[a]" -map 0:v:0 -map "[a]" -t 6 -c:v libx264 -preset veryfast -crf 21 -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart Milo_Zach_3D_Test.mp4
-          ffprobe -v error -show_entries format=duration:stream=codec_name,width,height,r_frame_rate -of json Milo_Zach_3D_Test.mp4
-          test "$(ffprobe -v error -show_entries stream=codec_type -of csv=p=0 Milo_Zach_3D_Test.mp4 | grep -c video)" -ge 1
-
-      - name: Upload rendered preview
-        uses: actions/upload-artifact@v4
+          node render.mjs video The_Last_Firefly_Zach.mp4 30
+          test -s The_Last_Firefly_Zach.mp4
+          ffmpeg -y -i The_Last_Firefly_Zach.mp4 -t 10 -an -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p -movflags +faststart The_Last_Firefly_Zach_silent_10s.mp4
+          ffprobe -v error -show_entries format=duration:stream=codec_name,width,height,r_frame_rate -of json The_Last_Firefly_Zach_silent_10s.mp4 | tee metadata.json
+      - uses: actions/upload-artifact@v4
         with:
-          name: Milo-Zach-3D-6s-Preview
+          name: Zach-Films-The-Last-Firefly-10s
           path: |
-            engine/Milo_Zach_3D_Test.mp4
-            engine/milo-silent.mp4
+            engine/The_Last_Firefly_Zach_silent_10s.mp4
+            engine/metadata.json
           if-no-files-found: error
           retention-days: 14
