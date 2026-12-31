@@ -104,12 +104,11 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p target/bloodshot-preview
-          ./target/celadon --render target/bloodshot-preview/Bloodshot_Celadon_3D.mp4 --size 640x360 --scale 1
-          ./target/milo --render target/bloodshot-preview/Bloodshot_Milo_Custom_3D.mp4 --size 640x360 --scale 1
-          test -s target/bloodshot-preview/Bloodshot_Celadon_3D.mp4
-          test -s target/bloodshot-preview/Bloodshot_Milo_Custom_3D.mp4
-          ffprobe -v error -show_entries format=duration:stream=codec_name,width,height,r_frame_rate -of json target/bloodshot-preview/Bloodshot_Celadon_3D.mp4 | tee target/bloodshot-preview/celadon-metadata.json
-          ffprobe -v error -show_entries format=duration:stream=codec_name,width,height,r_frame_rate -of json target/bloodshot-preview/Bloodshot_Milo_Custom_3D.mp4 | tee target/bloodshot-preview/milo-metadata.json
+          ./target/milo --render target/bloodshot-preview/The_Last_Firefly_Bloodshot_3D.mp4 --size 960x540 --scale 1
+          test -s target/bloodshot-preview/The_Last_Firefly_Bloodshot_3D.mp4
+          ffprobe -v error -show_entries format=duration:stream=codec_name,width,height,r_frame_rate -of json target/bloodshot-preview/The_Last_Firefly_Bloodshot_3D.mp4 | tee target/bloodshot-preview/metadata.json
+          ffmpeg -y -i target/bloodshot-preview/The_Last_Firefly_Bloodshot_3D.mp4 -t 10 -an -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p -movflags +faststart target/bloodshot-preview/The_Last_Firefly_Bloodshot_silent_10s.mp4
+          ffprobe -v error -show_entries format=duration:stream=codec_name,width,height,r_frame_rate -of json target/bloodshot-preview/The_Last_Firefly_Bloodshot_silent_10s.mp4 | tee target/bloodshot-preview/silent-metadata.json
 
       - name: Upload Bloodshot preview and render metadata
         uses: actions/upload-artifact@v4
