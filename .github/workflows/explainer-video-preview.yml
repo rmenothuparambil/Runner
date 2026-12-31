@@ -1,4 +1,4 @@
-name: Explainer Video - short story preview
+name: Explainer Video - full production short
 
 on:
   push:
@@ -10,16 +10,17 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: explainer-video-preview-${{ github.ref }}
-  cancel-in-progress: true
+  group: explainer-video-production-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   render:
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 360
     steps:
       - name: Checkout Runner
         uses: actions/checkout@v4
       - name: Clone Explainer Video engine
+        timeout-minutes: 5
         run: |
           set -euo pipefail
           git clone --depth 1 https://github.com/doorlessai/explainer-video.git explainer-video-engine
@@ -29,7 +30,7 @@ jobs:
           test -f styles/teded-editorial-cutout/demo/index.html
       - name: Install engine dependencies and Chromium
         working-directory: explainer-video-engine
-        timeout-minutes: 12
+        timeout-minutes: 25
         run: |
           set -euo pipefail
           sudo apt-get update -qq
@@ -39,34 +40,48 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Run style visual QA (both aspect ratios)
         working-directory: explainer-video-engine
+        timeout-minutes: 20
         env:
-          EXPLAINER_READY_TIMEOUT_MS: "30000"
+          EXPLAINER_READY_TIMEOUT_MS: "60000"
         run: |
           set -euo pipefail
           node core/render/readcheck.mjs teded-editorial-cutout --aspect both | tee ../readcheck-report.json
-      - name: Render silent 8-second story preview
+      - name: Render complete 24-second production short
         working-directory: explainer-video-engine
+        timeout-minutes: 300
         env:
-          EXPLAINER_READY_TIMEOUT_MS: "30000"
+          EXPLAINER_READY_TIMEOUT_MS: "60000"
         run: |
           set -euo pipefail
-          mkdir -p target/explainer-preview
+          mkdir -p target/explainer-production
           node core/render/render-video.mjs teded-editorial-cutout \
-            --aspect 16:9 --fps 24 --duration 8 --scale 0.5 \
-            --out target/explainer-preview/ExplainerVideo_OneWayTicket_8s_silent.mp4 \
-            --webp target/explainer-preview/ExplainerVideo_OneWayTicket_preview.webp \
-            --webp-width 640 --webp-dur 6 \
-            --poster target/explainer-preview/ExplainerVideo_OneWayTicket_poster.webp \
-            --poster-time 5.2
-          test -s target/explainer-preview/ExplainerVideo_OneWayTicket_8s_silent.mp4
-          ffprobe -v error -show_entries format=duration:stream=codec_name,width,height,r_frame_rate -of json target/explainer-preview/ExplainerVideo_OneWayTicket_8s_silent.mp4 | tee target/explainer-preview/metadata.json
-          ffmpeg -y -i target/explainer-preview/ExplainerVideo_OneWayTicket_8s_silent.mp4 -vf "fps=1,scale=480:-1,tile=2x4" -frames:v 1 target/explainer-preview/contact-sheet.jpg
-      - name: Upload Explainer Video preview
+            --aspect 16:9 --fps 30 --duration 24 --scale 1 \
+            --out target/explainer-production/The_Passenger_24s_1080p_silent.mp4 \
+            --webp target/explainer-production/The_Passenger_preview.webp \
+            --webp-width 640 --webp-dur 12 \
+            --poster target/explainer-production/The_Passenger_poster.webp \
+            --poster-time 21.6
+          test -s target/explainer-production/The_Passenger_24s_1080p_silent.mp4
+          ffprobe -v error -show_entries format=duration:stream=codec_name,codec_type,width,height,r_frame_rate -of json target/explainer-production/The_Passenger_24s_1080p_silent.mp4 | tee target/explainer-production/metadata.json
+          python3 - <<'PY'
+          import json, subprocess
+          p = "target/explainer-production/The_Passenger_24s_1080p_silent.mp4"
+          m = json.loads(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration:stream=codec_type,width,height,r_frame_rate","-of","json",p]))
+          v = next(s for s in m["streams"] if s["codec_type"] == "video")
+          duration = float(m["format"]["duration"])
+          assert int(v["width"]) == 1920 and int(v["height"]) == 1080, v
+          assert v["r_frame_rate"] == "30/1", v
+          assert 23.9 <= duration <= 24.2, duration
+          assert not any(s["codec_type"] == "audio" for s in m["streams"]), m["streams"]
+          print("PASS: 24s / 1920x1080 / 30fps / silent")
+          PY
+          ffmpeg -y -i target/explainer-production/The_Passenger_24s_1080p_silent.mp4 -vf "fps=1,scale=480:-1,tile=6x4" -frames:v 1 target/explainer-production/contact-sheet-24-frames.jpg
+      - name: Upload complete production short and QA
         uses: actions/upload-artifact@v4
         with:
-          name: ExplainerVideo-OneWayTicket-8s-Silent
+          name: ExplainerVideo-ThePassenger-24s-1080p
           path: |
-            explainer-video-engine/target/explainer-preview/
+            explainer-video-engine/target/explainer-production/
             readcheck-report.json
           if-no-files-found: error
           retention-days: 14
