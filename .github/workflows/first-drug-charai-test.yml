@@ -20,11 +20,13 @@ jobs:
           name: first-drug-50-original-16x9-frames
           path: reference/first-drug-50
           run-id: 53163135470
-          github-token: \${{ secrets.GITHUB_TOKEN }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - uses: browser-actions/setup-chrome@v1
+      - name: Set up Chrome
+        id: setup-chrome
+        uses: browser-actions/setup-chrome@v1
       - name: Install ffmpeg and Python image tools
         run: |
           sudo apt-get update
@@ -36,7 +38,7 @@ jobs:
           cd engine
           git sparse-checkout set src src-human src-extra skins extras actions scenes tools examples films dist docs/cases
           npm install
-      - name: Build the reference character crop and cinematic background
+      - name: Build reference character crop and cinematic background
         run: |
           mkdir -p outputs/first-drug-charai
           python production/first_drug_charai/make_background.py
@@ -47,12 +49,10 @@ jobs:
           if not src.exists():
               raise SystemExit("Reference frame_01.png missing; cannot continue without our reference images")
           im=Image.open(src).convert("RGBA")
-          # Crop the protagonist from our own first frame; this is retained beside the render as its visual reference.
-          crop=im.crop((390,330,690,760))
-          crop.save("outputs/first-drug-charai/reference-character-crop.png")
+          im.crop((390,330,690,760)).save("outputs/first-drug-charai/reference-character-crop.png")
           print("Reference crop prepared from our own generated frame.")
           PY
-      - name: Install our reference character and film in CharAI
+      - name: Install reference-matched character and film in CharAI
         run: |
           mkdir -p engine/skins engine/films/first-drug
           cp production/first_drug_charai/firstdrug.js engine/skins/firstdrug.js
@@ -67,10 +67,10 @@ jobs:
       - name: Render transparent 16:9 character animation
         working-directory: engine
         env:
-          BROWSER_PATH: \${{ steps.setup-chrome.outputs.chrome-path }}
+          BROWSER_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
         run: |
           node tools/export.cjs films/first-drug/film.char ../outputs/first-drug-charai/characters.webm --format=webm --fps=24 --w=1920 --h=1080
-      - name: Composite character animation over our reference-inspired background
+      - name: Composite character animation over reference-inspired background
         run: |
           ffmpeg -y -loop 1 -framerate 24 -i outputs/first-drug-charai/background.png -i outputs/first-drug-charai/characters.webm -t 12 -filter_complex "[0:v][1:v]overlay=0:0:format=auto,format=yuv420p" -c:v libx264 -preset veryfast -crf 19 -movflags +faststart outputs/first-drug-charai/first-drug-charai-test.mp4
       - name: Validate output video
