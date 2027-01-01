@@ -36,42 +36,43 @@ reference_full.thumbnail((1280, 720), Image.Resampling.LANCZOS)
 reference_full.save(ROOT / "original-reference-frame.jpg", quality=92)
 
 import torch
-from diffusers import StableDiffusionPipeline, DPMSolverMultistepScheduler
+from diffusers import StableDiffusionImg2ImgPipeline, DPMSolverMultistepScheduler
 torch.set_num_threads(2)
 model_id = "stable-diffusion-v1-5/stable-diffusion-v1-5"
-print("Pinned stack:", __import__("diffusers").__version__, __import__("transformers").__version__, __import__("peft").__version__)
-print("Loading SD 1.5 base model and real IP-Adapter reference conditioning...")
-pipe = StableDiffusionPipeline.from_pretrained(
+print("Using stable Diffusers img2img baseline; IP-Adapter compatibility remains unresolved.")
+pipe = StableDiffusionImg2ImgPipeline.from_pretrained(
     model_id, torch_dtype=torch.float32, safety_checker=None
 )
 pipe.scheduler = DPMSolverMultistepScheduler.from_config(pipe.scheduler.config)
-pipe.load_ip_adapter("h94/IP-Adapter", subfolder="models", weight_name="ip-adapter_sd15.safetensors")
-pipe.set_ip_adapter_scale(0.70)
 pipe = pipe.to("cpu")
 pipe.enable_attention_slicing()
 pipe.set_progress_bar_config(disable=True)
 
+# Use the actual supplied 16:9 reference frame as img2img conditioning.
+# This is an honest baseline, not IP-Adapter identity conditioning.
+source_image = reference_full.resize((512, 288), Image.Resampling.LANCZOS)
 scenes = [
-    ("01_first_exposure", "Wide 16:9 hand-drawn documentary scene. Same cream round-headed stickman in dark charcoal hoodie and trousers as reference, hesitating in an apartment party doorway. Friends are distant silhouettes; warm amber lights, deep navy shadows, restrained red accents, expressive clean linework, textured background."),
-    ("02_reward_learning", "Wide 16:9 neuroscience illustration. Same small hoodie-wearing round-headed stickman from reference, seen from behind below a huge translucent brain. Amber reward pathway and neural nodes glow in dark navy space; subtle red accents, clean hand-drawn editorial linework."),
-    ("03_memory_association", "Wide 16:9 symbolic illustration. Same reference stickman stands in a long corridor facing floating memory panels: party lights, phone alert, familiar street. Strong vanishing point, navy and charcoal palette, amber rim light, muted red, hand-drawn style."),
-    ("04_tolerance", "Wide 16:9 hand-drawn scene. Same reference stickman sits alone on a bed; an oversized clock shadow crosses the wall and faint repeated silhouettes suggest tolerance. Side view, sparse room, navy and charcoal, muted amber lamp."),
-    ("05_recovery", "Wide 16:9 hopeful hand-drawn scene. Same reference stickman walks up broad outdoor steps toward a pale dawn horizon; distant city skyline, soft clouds, long shadows, warm amber sunrise against navy foreground, calm determined posture.")
+    ("01_first_exposure", "Wide 16:9 hand-drawn documentary scene. Cream round-headed stickman in dark charcoal hoodie hesitating in an apartment party doorway. Distant friend silhouettes, warm amber lights, deep navy shadows, restrained red accents, clean expressive linework."),
+    ("02_reward_learning", "Wide 16:9 neuroscience illustration. Small cream round-headed stickman in dark hoodie seen from behind below a huge translucent brain. Amber reward pathway and neural nodes glow in dark navy space, subtle red accents, editorial hand-drawn linework."),
+    ("03_memory_association", "Wide 16:9 symbolic illustration. Cream round-headed stickman in dark hoodie stands in a long corridor facing floating memory panels: party lights, phone alert, familiar street. Strong vanishing point, navy charcoal palette, amber rim light, muted red."),
+    ("04_tolerance", "Wide 16:9 hand-drawn scene. Cream round-headed stickman in dark hoodie sits alone on a bed; oversized clock shadow crosses the wall and faint repeated silhouettes suggest tolerance. Side view, sparse room, navy charcoal, muted amber lamp."),
+    ("05_recovery", "Wide 16:9 hopeful hand-drawn scene. Cream round-headed stickman in dark hoodie walks up broad outdoor steps toward pale dawn; distant city skyline, soft clouds, long shadows, warm amber sunrise against navy foreground.")
 ]
 outdir = ROOT / "generated"
 outdir.mkdir(exist_ok=True)
 for name, prompt in scenes:
-    start = time.time()
+    start_time = time.time()
     result = pipe(
         prompt=prompt,
-        negative_prompt="photorealistic, different character, different clothes, realistic human face, extra limbs, text, watermark, blurry, low quality, table, window",
-        ip_adapter_image=character,
-        width=512, height=288,
-        num_inference_steps=8, guidance_scale=6.0
+        negative_prompt="photorealistic, realistic human face, extra limbs, text, watermark, blurry, low quality",
+        image=source_image,
+        strength=0.82,
+        num_inference_steps=12,
+        guidance_scale=7.0
     )
     image = result.images[0].convert("RGB").resize((1280, 720), Image.Resampling.LANCZOS)
     image.save(outdir / f"{name}.jpg", quality=94)
-    print(f"GENERATED {name} in {time.time()-start:.1f}s")
+    print(f"GENERATED {name} in {time.time()-start_time:.1f}s")
 
 files = sorted(outdir.glob("*.jpg"))
 thumbs = []
@@ -87,10 +88,10 @@ for i, im in enumerate(thumbs):
     sheet.paste(im, (0, i*400))
 sheet.save(ROOT / "imagegen-contact-sheet.jpg", quality=92)
 (ROOT / "diagnostics.json").write_text(json.dumps({
-    "method": "Stable Diffusion 1.5 + actual h94/IP-Adapter SD15 weights",
+    "method": "Stable Diffusion 1.5 img2img baseline; IP-Adapter integration unresolved",
     "reference_pack_frames_found": len(frames),
     "reference_frame_used": Path(frames[0]).name,
-    "conditioning": "IP-Adapter image conditioning; character crop extracted from supplied 16:9 frame",
+    "conditioning": "Original supplied 16:9 reference frame used as img2img init image; not identity-locked",
     "output_count": len(files),
     "resolution": "1280x720",
     "images": [str(x) for x in files]
