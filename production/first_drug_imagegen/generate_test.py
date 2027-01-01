@@ -36,42 +36,65 @@ reference_full.thumbnail((1280, 720), Image.Resampling.LANCZOS)
 reference_full.save(ROOT / "original-reference-frame.jpg", quality=92)
 
 import torch
-from diffusers import StableDiffusionImg2ImgPipeline, DPMSolverMultistepScheduler
+from diffusers import StableDiffusionPipeline, EulerAncestralDiscreteScheduler
 torch.set_num_threads(2)
 model_id = "stable-diffusion-v1-5/stable-diffusion-v1-5"
-print("Using stable Diffusers img2img baseline; IP-Adapter compatibility remains unresolved.")
-pipe = StableDiffusionImg2ImgPipeline.from_pretrained(
+print("Using detailed text-to-image baseline with a consistent written character bible.")
+pipe = StableDiffusionPipeline.from_pretrained(
     model_id, torch_dtype=torch.float32, safety_checker=None
 )
-pipe.scheduler = DPMSolverMultistepScheduler.from_config(pipe.scheduler.config)
+pipe.scheduler = EulerAncestralDiscreteScheduler.from_config(pipe.scheduler.config)
 pipe = pipe.to("cpu")
 pipe.enable_attention_slicing()
 pipe.set_progress_bar_config(disable=True)
 
-# Use the actual supplied 16:9 reference frame as img2img conditioning.
-# This is an honest baseline, not IP-Adapter identity conditioning.
-source_image = reference_full.resize((512, 288), Image.Resampling.LANCZOS)
+# A text-to-image pass avoids forcing every scene into the composition of the
+# first reference frame. Character continuity is specified consistently in
+# every prompt; this is not an identity-locked IP-Adapter workflow.
+character_bible = (
+    "same recurring simple stylized stickman protagonist, perfectly round warm ivory head, "
+    "two tiny black dot eyes, no nose, small expressive mouth, dark charcoal hoodie, "
+    "black slim trousers, thin charcoal arms and legs, simple clean silhouette"
+)
+style_bible = (
+    "premium hand-drawn 2D editorial documentary illustration, cinematic composition, "
+    "crisp ink outlines, subtle paper grain, layered atmospheric background, "
+    "deep midnight navy and charcoal palette, restrained amber practical lights, "
+    "small muted crimson accents, strong readable silhouettes, sophisticated visual storytelling"
+)
 scenes = [
-    ("01_first_exposure", "Wide 16:9 hand-drawn documentary scene. Cream round-headed stickman in dark charcoal hoodie hesitating in an apartment party doorway. Distant friend silhouettes, warm amber lights, deep navy shadows, restrained red accents, clean expressive linework."),
-    ("02_reward_learning", "Wide 16:9 neuroscience illustration. Small cream round-headed stickman in dark hoodie seen from behind below a huge translucent brain. Amber reward pathway and neural nodes glow in dark navy space, subtle red accents, editorial hand-drawn linework."),
-    ("03_memory_association", "Wide 16:9 symbolic illustration. Cream round-headed stickman in dark hoodie stands in a long corridor facing floating memory panels: party lights, phone alert, familiar street. Strong vanishing point, navy charcoal palette, amber rim light, muted red."),
-    ("04_tolerance", "Wide 16:9 hand-drawn scene. Cream round-headed stickman in dark hoodie sits alone on a bed; oversized clock shadow crosses the wall and faint repeated silhouettes suggest tolerance. Side view, sparse room, navy charcoal, muted amber lamp."),
-    ("05_recovery", "Wide 16:9 hopeful hand-drawn scene. Cream round-headed stickman in dark hoodie walks up broad outdoor steps toward pale dawn; distant city skyline, soft clouds, long shadows, warm amber sunrise against navy foreground.")
+    ("01_first_exposure",
+     "Wide establishing shot inside a crowded apartment party at night. The protagonist stands alone in the foreground near an open doorway, hesitant and curious. In the middle distance, three softly blurred friends talk beside a table with cups; warm string lights, window reflections, coat rack and sofa establish a believable room. Leave clear negative space around the protagonist. " + character_bible + ". " + style_bible),
+    ("02_reward_learning",
+     "Wide cinematic neuroscience explainer scene. The protagonist stands small at lower left looking up at a large translucent illustrated human brain floating across the right two thirds. A single amber reward pathway lights up from the midbrain toward the front of the brain, with delicate connected neural nodes and subtle glowing synapses. Scientific editorial diagram integrated into a dark navy studio space, no labels or text. " + character_bible + ". " + style_bible),
+    ("03_memory_association",
+     "Deep perspective corridor, wide 16:9 frame. The protagonist stands in the foreground facing away, slightly turned toward three floating memory windows receding into the distance: amber party lights, a glowing phone notification, and a familiar street corner after rain. Thin luminous threads connect the windows to a small glowing point near the head, suggesting learned associations. Layered depth, reflections on floor, clear focal hierarchy. " + character_bible + ". " + style_bible),
+    ("04_tolerance",
+     "Intimate wide side view of a modest bedroom late at night. The protagonist sits on the edge of an unmade bed, shoulders slumped, looking toward a small bedside clock. A large clock-shaped shadow stretches across the wall; repeated faint ghosted outlines of the same figure subtly suggest repetition and tolerance. Add window blinds, bedside lamp, folded clothes and quiet environmental detail without clutter. " + character_bible + ". " + style_bible),
+    ("05_recovery",
+     "Hopeful wide cinematic dawn scene. The protagonist walks up broad concrete steps from a dark foreground toward a quiet city park and distant skyline. A pale amber sunrise breaks through layered clouds; small plants grow between step edges, a few birds cross the sky, and long soft shadows lead the eye forward. The figure remains the clear focal point, with an open bright horizon and calm atmosphere. " + character_bible + ". " + style_bible)
 ]
 outdir = ROOT / "generated"
 outdir.mkdir(exist_ok=True)
-for name, prompt in scenes:
+negative_prompt = (
+    "photorealistic, realistic human, detailed human face, extra arms, extra legs, "
+    "deformed hands, duplicate protagonist, inconsistent clothing, text, letters, watermark, "
+    "logo, blurry, muddy details, oversaturated, low quality, cropped head, cropped feet"
+)
+for index, (name, prompt) in enumerate(scenes):
     start_time = time.time()
+    generator = torch.Generator(device="cpu").manual_seed(2401 + index)
     result = pipe(
         prompt=prompt,
-        negative_prompt="photorealistic, realistic human face, extra limbs, text, watermark, blurry, low quality",
-        image=source_image,
-        strength=0.82,
-        num_inference_steps=12,
-        guidance_scale=7.0
+        negative_prompt=negative_prompt,
+        width=512,
+        height=288,
+        num_inference_steps=18,
+        guidance_scale=7.5,
+        generator=generator
     )
     image = result.images[0].convert("RGB").resize((1280, 720), Image.Resampling.LANCZOS)
-    image.save(outdir / f"{name}.jpg", quality=94)
+    image.save(outdir / f"{name}.jpg", quality=95)
     print(f"GENERATED {name} in {time.time()-start_time:.1f}s")
 
 files = sorted(outdir.glob("*.jpg"))
@@ -86,14 +109,17 @@ for f in files:
 sheet = Image.new("RGB", (660, 400*len(thumbs)), "#20242b")
 for i, im in enumerate(thumbs):
     sheet.paste(im, (0, i*400))
-sheet.save(ROOT / "imagegen-contact-sheet.jpg", quality=92)
+sheet.save(ROOT / "imagegen-contact-sheet.jpg", quality=94)
 (ROOT / "diagnostics.json").write_text(json.dumps({
-    "method": "Stable Diffusion 1.5 img2img baseline; IP-Adapter integration unresolved",
+    "method": "Stable Diffusion 1.5 text-to-image baseline with repeated character/style prompt",
     "reference_pack_frames_found": len(frames),
-    "reference_frame_used": Path(frames[0]).name,
-    "conditioning": "Original supplied 16:9 reference frame used as img2img init image; not identity-locked",
+    "reference_frame_used_for_visual_review": Path(frames[0]).name,
+    "conditioning": "Textual character bible and style bible; no IP-Adapter identity lock",
     "output_count": len(files),
-    "resolution": "1280x720",
+    "generation_resolution": "512x288",
+    "preview_resolution": "1280x720",
+    "steps": 18,
+    "guidance_scale": 7.5,
     "images": [str(x) for x in files]
 }, indent=2))
 print("DONE", json.dumps({"images": [str(x) for x in files], "contact_sheet": str(ROOT/"imagegen-contact-sheet.jpg")}))
