@@ -1,0 +1,1 @@
+Sculta model syntax was corrected after the first CI validation reported that bevel() expected a string selector. The current source omits that invalid operation and reruns the geometry generation in the next workflow invocation.
