@@ -1,0 +1,56 @@
+name: Render First Drug 50 Stills
+on:
+  push:
+    branches: [first-drug-50-stills-16x9]
+    paths:
+      - "production/first_drug_50/**"
+      - ".github/workflows/first-drug-50-stills.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Pillow
+        run: python -m pip install --upgrade pip pillow
+      - name: Render 50 images
+        run: python production/first_drug_50/render_frames.py
+      - name: Validate count and 16:9 dimensions
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          files=sorted(Path("outputs/first-drug-50").glob("frame_*.png"))
+          assert len(files)==50, f"Expected 50, got {len(files)}"
+          for p in files:
+              with Image.open(p) as im:
+                  assert im.size==(1920,1080), (p,im.size)
+          print("PASS: 50 PNG files, each 1920x1080")
+          PY
+      - name: Build contact sheet
+        run: |
+          python - <<'PY'
+          from PIL import Image,ImageDraw,ImageFont
+          from pathlib import Path
+          fs=sorted(Path("outputs/first-drug-50").glob("frame_*.png"))
+          sheet=Image.new("RGB",(1600,2000),(17,22,33)); d=ImageDraw.Draw(sheet)
+          try: font=ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",16)
+          except: font=ImageFont.load_default()
+          for i,p in enumerate(fs):
+              x=(i%5)*320; y=(i//5)*200
+              im=Image.open(p).convert("RGB").resize((320,180)); sheet.paste(im,(x,y))
+              d.text((x+8,y+182),f"FRAME {i+1:02d}",font=font,fill=(245,235,215))
+          sheet.save("outputs/first-drug-50/contact-sheet.jpg",quality=88)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: first-drug-50-original-16x9-frames
+          path: outputs/first-drug-50/
+          if-no-files-found: error
+          retention-days: 30
