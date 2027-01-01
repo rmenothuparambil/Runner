@@ -1,0 +1,84 @@
+name: First Drug - CharAI reference animation test
+on:
+  push:
+    branches: [first-drug-charai-reference-animation]
+    paths:
+      - "production/first_drug_charai/**"
+      - ".github/workflows/first-drug-charai-test.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  charai-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download our 50-frame reference images
+        uses: actions/download-artifact@v4
+        with:
+          name: first-drug-50-original-16x9-frames
+          path: reference/first-drug-50
+          run-id: 53163135470
+          github-token: \${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: browser-actions/setup-chrome@v1
+      - name: Install ffmpeg and Python image tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg python3-pip
+          python -m pip install --break-system-packages pillow
+      - name: Fetch CharAI engine
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/riponcm/CharAI.git engine
+          cd engine
+          git sparse-checkout set src src-human src-extra skins extras actions scenes tools examples films dist docs/cases
+          npm install
+      - name: Build the reference character crop and cinematic background
+        run: |
+          mkdir -p outputs/first-drug-charai
+          python production/first_drug_charai/make_background.py
+          python - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          src=Path("reference/first-drug-50/frame_01.png")
+          if not src.exists():
+              raise SystemExit("Reference frame_01.png missing; cannot continue without our reference images")
+          im=Image.open(src).convert("RGBA")
+          # Crop the protagonist from our own first frame; this is retained beside the render as its visual reference.
+          crop=im.crop((390,330,690,760))
+          crop.save("outputs/first-drug-charai/reference-character-crop.png")
+          print("Reference crop prepared from our own generated frame.")
+          PY
+      - name: Install our reference character and film in CharAI
+        run: |
+          mkdir -p engine/skins engine/films/first-drug
+          cp production/first_drug_charai/firstdrug.js engine/skins/firstdrug.js
+          cp production/first_drug_charai/friend.js engine/skins/friend.js
+          cp production/first_drug_charai/film.char engine/films/first-drug/film.char
+      - name: Validate character and scene script
+        working-directory: engine
+        run: |
+          node tools/skincheck.cjs skins/firstdrug.js
+          node tools/skincheck.cjs skins/friend.js
+          node tools/check.cjs films/first-drug --timeline
+      - name: Render transparent 16:9 character animation
+        working-directory: engine
+        env:
+          BROWSER_PATH: \${{ steps.setup-chrome.outputs.chrome-path }}
+        run: |
+          node tools/export.cjs films/first-drug/film.char ../outputs/first-drug-charai/characters.webm --format=webm --fps=24 --w=1920 --h=1080
+      - name: Composite character animation over our reference-inspired background
+        run: |
+          ffmpeg -y -loop 1 -framerate 24 -i outputs/first-drug-charai/background.png -i outputs/first-drug-charai/characters.webm -t 12 -filter_complex "[0:v][1:v]overlay=0:0:format=auto,format=yuv420p" -c:v libx264 -preset veryfast -crf 19 -movflags +faststart outputs/first-drug-charai/first-drug-charai-test.mp4
+      - name: Validate output video
+        run: |
+          ffprobe -v error -select_streams v:0 -show_entries stream=width,height,duration -of default=noprint_wrappers=1 outputs/first-drug-charai/first-drug-charai-test.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: first-drug-charai-animation-test
+          path: outputs/first-drug-charai/
+          if-no-files-found: error
+          retention-days: 30
