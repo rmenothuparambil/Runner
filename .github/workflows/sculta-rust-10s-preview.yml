@@ -35,7 +35,7 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           npx playwright install --with-deps chromium
-          cp jungle-cradle.glb .
+          test -s jungle-cradle.glb
       - name: Render 10-second silent 3D camera move
         working-directory: production/sculta
         env:
