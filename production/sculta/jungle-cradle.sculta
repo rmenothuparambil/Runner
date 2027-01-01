@@ -1,5 +1,4 @@
-# Sculta-Pipe geometry for the Jungle Explorer short.
-cradle = box(3.2, 1.55, 0.42)
-  | mat("warm_teak", color=(0.42, 0.19, 0.075), metallic=0.0, roughness=0.72)
-  | cut(cyl(0.12, 0.8), at=[(-1.15,-0.48,0),(-1.15,0.48,0),(1.15,-0.48,0),(1.15,0.48,0)])
-section(cradle, 0.0)
+# A simple timber footbridge asset for the forest river scene.
+bridge_deck = box(4.4, 0.24, 1.25)
+  | mat("weathered_oak", color=(0.30, 0.13, 0.055), metallic=0.0, roughness=0.82)
+section(bridge_deck, 0.0)
