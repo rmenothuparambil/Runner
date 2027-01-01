@@ -15,8 +15,8 @@ The workflow downloads our previous GitHub Actions artifact `first-drug-50-origi
 
 ## Output
 - `first-drug-charai-test.mp4`: 12-second 1920x1080 (16:9) composite
-- `characters.webm`: transparent character layer
+- `character-frames/`: transparent 1920x1080 PNG character frames
 - `background.png`: original room backdrop
 - `reference-character-crop.png`: crop from our generated frame used as art-direction reference
 
-This is a deterministic animation test, not an image-to-video diffusion model. The engine draws character motion consistently; backgrounds and scientific brain visuals remain separate layers to be authored and composited.
+Successful smoke test: GitHub Actions run https://github.com/rmenothuparambil/Runner/actions/runs/53164948448. The 12-second preview is 1920x1080 H.264 MP4. This is a deterministic animation test, not an image-to-video diffusion model. The engine draws character motion consistently; backgrounds and scientific brain visuals remain separate layers to be authored and composited.
