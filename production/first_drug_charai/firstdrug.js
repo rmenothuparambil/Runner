@@ -11,12 +11,12 @@
     stick: {
       body: 'oval', eyeStyle: 'dots', fill: '#eee9dc',
       ink: '#090d15', limbs: '#090d15', faceLine: '#151923',
-      line: 7, outline: 3, hands: 'round'
+      line: 1.8, outline: 2, hands: 'round'
     },
-    face: { smile: 0, brow: { tilt: 0.12, t: 7, c: '#171b24' } },
+    face: { smile: 0, brow: { tilt: 0.12 } },
     hair: { style: 'bald', color: '#171b24' },
     wear: {
-      top: { color: '#1c222d', sleeves: 1.35, length: 0.62, loose: 0.35, hood: true },
+      top: { color: '#1c222d', sleeves: 1.35, length: 0.6, loose: 0.35, hood: true },
       legs: { type: 'trousers', color: '#111722', length: 1.9, wide: 0.12 }
     },
     shoes: { style: 'plain', color: '#090d15' }
