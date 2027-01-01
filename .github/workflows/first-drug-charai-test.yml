@@ -13,7 +13,7 @@ jobs:
   charai-test:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
-    # Re-run the complete reference-driven CharAI smoke test after character validation fixes.
+    # Re-run the complete reference-driven CharAI smoke test after inherited character skin fix.
     steps:
       - uses: actions/checkout@v4
       - name: Download our 50-frame reference images
