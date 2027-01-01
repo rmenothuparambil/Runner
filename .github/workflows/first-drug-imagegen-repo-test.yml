@@ -19,7 +19,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-          pip install diffusers transformers accelerate safetensors pillow requests
+          pip install diffusers==0.30.3 transformers==4.44.2 accelerate==0.34.2 peft==0.13.2 safetensors pillow requests
       - name: Clone and inspect candidate ComfyUI repositories
         run: |
           git clone --depth 1 https://github.com/hermankwan/ComfyUI-ImageSequencer.git work/ComfyUI-ImageSequencer
