@@ -11,7 +11,10 @@
     stick: { body: 'oval', eyeStyle: 'dots', fill: '#e9e3d5', ink: '#090d15', limbs: '#090d15', line: 1.8, outline: 2 },
     face: { smile: 0.1 },
     hair: { style: 'short', color: '#30323a' },
-    wear: { top: { color: '#454c58', sleeves: 1.2, length: 0.55 }, legs: { type: 'trousers', color: '#202633', length: 1.9 } },
+    wear: {
+      top: { color: '#454c58', sleeves: 1.2, length: 0.55 },
+      legs: { type: 'trousers', color: '#202633', length: 1.9 }
+    },
     shoes: { style: 'plain', color: '#090d15' }
   };
 });
