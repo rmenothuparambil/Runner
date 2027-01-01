@@ -39,6 +39,7 @@ import torch
 from diffusers import StableDiffusionPipeline, DPMSolverMultistepScheduler
 torch.set_num_threads(2)
 model_id = "stable-diffusion-v1-5/stable-diffusion-v1-5"
+print("Pinned stack:", __import__("diffusers").__version__, __import__("transformers").__version__, __import__("peft").__version__)
 print("Loading SD 1.5 base model and real IP-Adapter reference conditioning...")
 pipe = StableDiffusionPipeline.from_pretrained(
     model_id, torch_dtype=torch.float32, safety_checker=None
@@ -51,11 +52,11 @@ pipe.enable_attention_slicing()
 pipe.set_progress_bar_config(disable=True)
 
 scenes = [
-    ("01_first_exposure", "Wide cinematic 16:9 editorial illustration, a small cream round-headed stickman protagonist wearing the exact dark charcoal hoodie and trousers from the reference, standing at the entrance of a crowded apartment party, unsure and hesitant, foreground doorway framing, silhouettes of friends and warm practical lights in the distance, no table, no window, deep navy shadows, restrained amber and muted red accents, premium hand-drawn 2D documentary art, crisp expressive linework, textured painted background."),
-    ("02_reward_learning", "Wide cinematic 16:9 neuroscience documentary illustration, the same cream round-headed stickman protagonist in the same dark charcoal hoodie and trousers from the reference, small figure seen from behind at the bottom of frame, enormous translucent human brain floating in a dark scientific space above, glowing amber reward pathway connecting several neural nodes, subtle muted red highlights, deep navy background, premium hand-drawn 2D editorial illustration, clean linework, no room, no furniture."),
-    ("03_memory_association", "Wide cinematic 16:9 symbolic documentary illustration, the same cream round-headed stickman protagonist in the same dark charcoal hoodie and trousers from the reference, standing in a long dark corridor facing several floating memory panels showing blurred party lights, a phone notification and familiar places, visual metaphor for learned cues and memory, dramatic perspective vanishing point, navy and charcoal palette with amber rim light and restrained muted red, premium hand-drawn 2D illustration, no table, no window."),
-    ("04_tolerance", "Wide cinematic 16:9 hand-drawn documentary illustration, the same cream round-headed stickman protagonist in the same dark charcoal hoodie and trousers from the reference, seated alone on the edge of a bed in a sparse apartment, a large clock shadow stretches across the wall and repeated faint echo silhouettes suggest escalating tolerance, emotionally restrained, side view composition, deep navy and charcoal palette, muted amber lamp, premium 2D editorial art, no party, no table."),
-    ("05_recovery", "Wide cinematic 16:9 hopeful hand-drawn documentary illustration, the same cream round-headed stickman protagonist in the same dark charcoal hoodie and trousers from the reference, walking up a broad outdoor stairway toward a pale dawn horizon, city skyline and soft clouds in distance, long cinematic shadows, subtle warm amber sunrise against deep navy foreground, calm determined posture, premium minimalist 2D editorial illustration, clean expressive linework.")
+    ("01_first_exposure", "Wide 16:9 hand-drawn documentary scene. Same cream round-headed stickman in dark charcoal hoodie and trousers as reference, hesitating in an apartment party doorway. Friends are distant silhouettes; warm amber lights, deep navy shadows, restrained red accents, expressive clean linework, textured background."),
+    ("02_reward_learning", "Wide 16:9 neuroscience illustration. Same small hoodie-wearing round-headed stickman from reference, seen from behind below a huge translucent brain. Amber reward pathway and neural nodes glow in dark navy space; subtle red accents, clean hand-drawn editorial linework."),
+    ("03_memory_association", "Wide 16:9 symbolic illustration. Same reference stickman stands in a long corridor facing floating memory panels: party lights, phone alert, familiar street. Strong vanishing point, navy and charcoal palette, amber rim light, muted red, hand-drawn style."),
+    ("04_tolerance", "Wide 16:9 hand-drawn scene. Same reference stickman sits alone on a bed; an oversized clock shadow crosses the wall and faint repeated silhouettes suggest tolerance. Side view, sparse room, navy and charcoal, muted amber lamp."),
+    ("05_recovery", "Wide 16:9 hopeful hand-drawn scene. Same reference stickman walks up broad outdoor steps toward a pale dawn horizon; distant city skyline, soft clouds, long shadows, warm amber sunrise against navy foreground, calm determined posture.")
 ]
 outdir = ROOT / "generated"
 outdir.mkdir(exist_ok=True)
