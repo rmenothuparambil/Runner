@@ -57,7 +57,7 @@ const bear=makeCharacter('bear',{body:'#85563c',head:'#a66e4a',belly:'#d9b78e',m
 const firefly=new THREE.Group();sphere(firefly,'#e8c84f',[0,0,0],[.16,.16,.2]);for(let x of [-.19,.19]){let w=sphere(firefly,'#d9f3ef',[x,.13,0],[.2,.055,.12]);w.rotation.z=x<0?-.35:.35;}let glow=new THREE.PointLight(0xffd64e,2.8,7);firefly.add(glow);
 const cast=[fox,rabbit,bear,firefly];scene.add(fox,rabbit,bear,firefly);
 fox.position.set(-1.5,0,2.7);rabbit.position.set(1.6,0,3.4);bear.position.set(0,0,5.3);firefly.position.set(0,2.8,1.4);
-const rainGroup=new THREE.Group();scene.add(rainGroup);for(let i=0;i<120;i++){let drop=add(new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.28,4),mat('#a9d4e1')) ,rainGroup);drop.position.set((Math.random()-.5)*30,Math.random()*12,(Math.random()-.5)*30);}
+const reunionLights=new THREE.Group();scene.add(reunionLights);for(let i=0;i<18;i++){let a=i*2.399;let p=add(new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),mat('#ffeaa0')),reunionLights);p.position.set(Math.cos(a)*(2+i%3),1.2+(i%4)*.3,-5+Math.sin(a)*2);}\nconst rainGroup=new THREE.Group();scene.add(rainGroup);for(let i=0;i<120;i++){let drop=add(new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.28,4),mat('#a9d4e1')) ,rainGroup);drop.position.set((Math.random()-.5)*30,Math.random()*12,(Math.random()-.5)*30);}
 const keys=[
  {t:0,cam:[0,13,24],look:[0,1,-4],fov:54,title:'THE LITTLE LIGHT OF THE FOREST',line:'A small light. A long way home.'},
  {t:10,cam:[-7,4,12],look:[-1,1,3],fov:42,title:'',line:'At the edge of the Whispering Woods, a tiny light trembled in the dusk.'},
@@ -82,7 +82,7 @@ window.renderFrame=(t)=>{
  // Friendly group gradually gathers around the bridge and faces the glowing guide.
  if(time>70){fox.position.x=-1.2;rabbit.position.x=1.1;bear.position.set(0,0,4.6);}
  if(time>90){fox.position.set(-1.35,0,1.2);rabbit.position.set(0,0,2.2);bear.position.set(1.35,0,1.5);}
- if(time>105){for(let i=0;i<18;i++){let a=i*2.399;let p=add(new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),mat('#ffeaa0')));p.position.set(Math.cos(a)*(2+i%3),1.2+(i%4)*.3, -5+Math.sin(a)*2);p.userData.spark=true;scene.add(p);}}
+ reunionLights.visible=time>105;
  rainGroup.visible=time>83&&time<106;water.material.color.setHSL(.52+.015*Math.sin(time),.48,.42+.025*Math.sin(time*2));
  sun.intensity=time>83&&time<106?1.7:3.1;scene.background.set(time>83&&time<106?'#657b88':'#9bc7d0');
  renderer.render(scene,camera);
