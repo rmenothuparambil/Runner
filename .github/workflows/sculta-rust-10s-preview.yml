@@ -1,0 +1,58 @@
+name: Sculta Rust 3D - Jungle Explorer 10s proof
+on:
+  push:
+    branches: [sculta-rust-engine-test]
+    paths: [".github/workflows/sculta-rust-10s-preview.yml", "production/sculta/**"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: sculta-rust-10s-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  sculta-preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: production/sculta/package.json
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Generate real 3D geometry with Sculta
+        run: |
+          npx --yes sculta-3d eval --strict --out production/sculta/jungle-cradle.glb --render production/sculta/sculta-studio.png production/sculta/jungle-cradle.sculta
+          test -s production/sculta/jungle-cradle.glb
+          test -s production/sculta/sculta-studio.png
+          ls -lh production/sculta/jungle-cradle.glb production/sculta/sculta-studio.png
+      - name: Install independent Three.js preview route
+        working-directory: production/sculta
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          cp jungle-cradle.glb .
+      - name: Render 10-second silent 3D camera move
+        working-directory: production/sculta
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          node render.mjs
+          ffmpeg -y -framerate 24 -i frames/frame_%04d.png -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p -movflags +faststart Sculta_Jungle_Cradle_10s.mp4
+          ffprobe -v error -show_entries format=duration:stream=codec_name,width,height,r_frame_rate -of json Sculta_Jungle_Cradle_10s.mp4 | tee metadata.json
+          ffmpeg -y -i Sculta_Jungle_Cradle_10s.mp4 -vf "fps=1,scale=480:-1,tile=5x2" -frames:v 1 contact-sheet.jpg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sculta-Rust-Jungle-Cradle-10s
+          path: |
+            production/sculta/Sculta_Jungle_Cradle_10s.mp4
+            production/sculta/sculta-studio.png
+            production/sculta/jungle-cradle.glb
+            production/sculta/metadata.json
+            production/sculta/contact-sheet.jpg
+          if-no-files-found: error
+          retention-days: 14
