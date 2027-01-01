@@ -1,0 +1,18 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const W=1280,H=720;
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
+renderer.setSize(W,H); renderer.setPixelRatio(1); renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15;
+document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene(); scene.background=new THREE.Color('#13251e'); scene.fog=new THREE.Fog('#13251e',12,26);
+const camera=new THREE.PerspectiveCamera(36,W/H,0.1,100); camera.position.set(5.4,4.1,7.5);
+scene.add(new THREE.HemisphereLight(0xc9f0dc,0x29331d,2.1));
+const key=new THREE.DirectionalLight(0xffd29a,3.1); key.position.set(4,8,5); scene.add(key);
+const rim=new THREE.DirectionalLight(0x5cc6a0,2.2); rim.position.set(-5,3,-4); scene.add(rim);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.MeshStandardMaterial({color:'#233b2b',roughness:1}));
+ground.rotation.x=-Math.PI/2; ground.position.y=-0.45; scene.add(ground);
+const loader=new GLTFLoader(); let model=null;
+loader.load('/jungle-cradle.glb',g=>{model=g.scene; model.position.y=-0.12; scene.add(model); window.MODEL_READY=true;},undefined,e=>{document.body.dataset.error=String(e);});
+window.renderFrame=(t)=>{const p=Math.max(0,Math.min(1,t/10)); camera.position.set(5.6*Math.cos(p*Math.PI*1.35),3.5+0.35*Math.sin(p*Math.PI*2),5.6*Math.sin(p*Math.PI*1.35)); camera.lookAt(0,0,0); if(model){model.rotation.y=0.10*Math.sin(p*Math.PI*2);model.rotation.x=0.025*Math.sin(p*Math.PI*4);} renderer.render(scene,camera);};
+window.MODEL_READY=false;
