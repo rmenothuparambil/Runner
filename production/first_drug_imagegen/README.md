@@ -1,16 +1,16 @@
-# First Drug — Image-generation repository test
+# First Drug — reference-conditioned image generation test
 
-This branch tests the image-generation path, not animation.
+This branch tests still-image generation only.
 
-## Objective
-Use the original 50-frame art pack as a visual anchor and generate three new scene illustrations. The test uses a CPU Diffusers image-to-image pipeline (SD-Turbo) to check whether the existing protagonist and palette can be carried into new scenes. It also clones and records the exact commits of three candidate ComfyUI repositories:
-- ComfyUI-ImageSequencer — batch/prompt orchestration.
-- ComfyUI-ZFRNodes — sequential story-frame generation.
-- ComfyUI_IPAdapter_plus — reference-image conditioning nodes.
+## What changed in the corrected run
+- Downloads the original 50-frame artifact from workflow run 53163135470.
+- Uses the supplied original frame as a character/style reference, extracting a portrait crop without stretching it.
+- Runs Stable Diffusion 1.5 with the actual h94/IP-Adapter SD 1.5 checkpoint loaded through Diffusers. This is genuine image conditioning, unlike the previous SD-Turbo img2img test.
+- Generates five different 16:9 scenes at 512x288, then upscales the previews to 1280x720.
+- Saves the full reference frame, character crop, contact sheet, and diagnostics as an artifact.
 
-Important: the current GitHub Actions test does not claim to execute the ComfyUI custom nodes in a live ComfyUI graph. It validates their checkout and separately tests actual reference-guided image generation through Diffusers. IP-Adapter is listed for a subsequent GPU-capable test; this CPU run does not load IP-Adapter weights.
+## Important limitation
+The GitHub runner is CPU-only. This is a functional integration and visual-quality test, not a production-speed GPU render. IP-Adapter is used for reference/style guidance; it does not guarantee perfect character identity. Review the five images before scaling to all 50.
 
 ## Run
-Workflow: `.github/workflows/first-drug-imagegen-repo-test.yml`
-
-Output artifact: `first-drug-imagegen-repo-test`
+Workflow: .github/workflows/first-drug-imagegen-repo-test.yml
