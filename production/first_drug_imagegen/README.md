@@ -1,18 +1,18 @@
-# First Drug — detailed still-image generation test
+# First Drug — reference and composition-guided still-image test
 
 This branch tests still-image generation only.
 
-## Current five-image benchmark
-- Downloads the original 50-frame reference pack from workflow run 53163135470.
-- Uses the first original frame to inspect the supplied visual direction and extracts a character reference crop for the artifact.
-- Generates five distinct 16:9 scenes with Stable Diffusion 1.5 using detailed scene-specific prompts.
-- Repeats a written character bible (ivory round head, dot eyes, charcoal hoodie and slim dark trousers) and a style bible (hand-drawn 2D editorial documentary, navy/charcoal, amber and restrained crimson).
-- Uses fixed seeds for repeatable comparisons.
+## Current experiment
+- Downloads the original 50-frame reference pack from workflow run 53163135470 and extracts the character/style reference crop.
+- Uses Stable Diffusion 1.5 with the Canny ControlNet checkpoint `lllyasviel/control_v11p_sd15_canny`.
+- Creates five separate hand-drawn composition maps: party doorway, brain/reward pathway, memory corridor, tolerance bedroom, and recovery stairs.
+- Uses each guide to control the broad scene layout and protagonist placement/pose.
+- Repeats a written character and style bible across prompts.
 - Generates at 512x288 on CPU and enlarges previews to 1280x720.
-- Saves the five images, contact sheet, original reference, character crop and diagnostics.
+- Archives the guide maps, character crop, original frame, five outputs, contact sheet and diagnostics.
 
-## Important limitation
-This is a text-to-image baseline. It does not yet use IP-Adapter or guarantee the exact same character identity across scenes. Earlier IP-Adapter integration attempts failed with a Diffusers attention-processor compatibility error. This version avoids reusing the first reference frame as the image-to-image starting composition, because that caused all scenes to inherit the same framing and poor detail. The next milestone is to compare these five outputs and then repair true image-reference conditioning before scaling to 50.
+## Important limitations
+This is stronger composition guidance than prompt-only generation, but it is not yet an identity-locked character workflow. Canny ControlNet guides edges and layout; it does not guarantee the exact same character face/clothing across scenes. IP-Adapter was attempted earlier but failed in the Diffusers attention processor. Review the five outputs before scaling to 50 or localizing to the user's 8 GB CPU-only machine.
 
 ## Run
 Workflow: .github/workflows/first-drug-imagegen-repo-test.yml
