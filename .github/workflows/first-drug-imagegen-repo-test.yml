@@ -1,0 +1,49 @@
+name: First Drug - Image Generation Repository Test
+on:
+  push:
+    branches: [first-drug-imagegen-repo-test]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  imagegen-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+          cache: pip
+      - name: Install CPU image-generation stack
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install diffusers transformers accelerate safetensors pillow requests
+      - name: Clone and inspect candidate ComfyUI repositories
+        run: |
+          git clone --depth 1 https://github.com/hermankwan/ComfyUI-ImageSequencer.git work/ComfyUI-ImageSequencer
+          git clone --depth 1 https://github.com/zfrsgtcu/ComfyUI-ZFRNodes.git work/ComfyUI-ZFRNodes
+          git clone --depth 1 https://github.com/cubiq/ComfyUI_IPAdapter_plus.git work/ComfyUI_IPAdapter_plus
+          echo "ImageSequencer commit: $(git -C work/ComfyUI-ImageSequencer rev-parse --short HEAD)"
+          echo "ZFRNodes commit: $(git -C work/ComfyUI-ZFRNodes rev-parse --short HEAD)"
+          echo "IPAdapter commit: $(git -C work/ComfyUI_IPAdapter_plus rev-parse --short HEAD)"
+          test -f work/ComfyUI-ImageSequencer/__init__.py
+          test -f work/ComfyUI-ZFRNodes/__init__.py
+          test -f work/ComfyUI_IPAdapter_plus/__init__.py
+      - name: Generate three reference-guided image tests
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HF_HOME: ${{ runner.temp }}/hf-cache
+        run: python production/first_drug_imagegen/generate_test.py
+      - name: Upload generated images and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: first-drug-imagegen-repo-test
+          path: |
+            work/generated/
+            work/imagegen-contact-sheet.jpg
+            work/reference-anchor.png
+          if-no-files-found: warn
