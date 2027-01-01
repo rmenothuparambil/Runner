@@ -71,10 +71,10 @@ jobs:
         env:
           BROWSER_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
         run: |
-          node tools/export.cjs films/first-drug/film.char ../outputs/first-drug-charai/characters.webm --format=webm --fps=24 --w=1920 --h=1080
+          node tools/export.cjs films/first-drug/film.char ../outputs/first-drug-charai/character-frames --format=png --fps=24 --w=1920 --h=1080
       - name: Composite character animation over reference-inspired background
         run: |
-          ffmpeg -y -loop 1 -framerate 24 -i outputs/first-drug-charai/background.png -i outputs/first-drug-charai/characters.webm -t 12 -filter_complex "[0:v][1:v]overlay=0:0:format=auto,format=yuv420p" -c:v libx264 -preset veryfast -crf 19 -movflags +faststart outputs/first-drug-charai/first-drug-charai-test.mp4
+          ffmpeg -y -loop 1 -framerate 24 -i outputs/first-drug-charai/background.png -framerate 24 -i outputs/first-drug-charai/character-frames/frame_%05d.png -t 12 -filter_complex "[0:v][1:v]overlay=0:0:format=auto,format=yuv420p" -c:v libx264 -preset veryfast -crf 19 -movflags +faststart outputs/first-drug-charai/first-drug-charai-test.mp4
       - name: Validate output video
         run: |
           ffprobe -v error -select_streams v:0 -show_entries stream=width,height,duration -of default=noprint_wrappers=1 outputs/first-drug-charai/first-drug-charai-test.mp4
