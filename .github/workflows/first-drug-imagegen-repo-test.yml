@@ -31,7 +31,7 @@ jobs:
           test -f work/ComfyUI-ImageSequencer/__init__.py
           test -f work/ComfyUI-ZFRNodes/__init__.py
           test -f work/ComfyUI_IPAdapter_plus/__init__.py
-      - name: Generate five detailed 16:9 text-to-image scene tests
+      - name: Generate five ControlNet-guided 16:9 character and scene tests
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           HF_HOME: ${{ runner.temp }}/hf-cache
@@ -43,6 +43,7 @@ jobs:
           name: first-drug-imagegen-repo-test
           path: |
             work/generated/
+            work/composition-guides/
             work/imagegen-contact-sheet.jpg
             work/character-reference.png
             work/original-reference-frame.jpg
