@@ -1,0 +1,53 @@
+name: Sculta Forest Story - 2 minute character film
+on:
+  push:
+    branches: [sculta-forest-story-2min]
+    paths: [".github/workflows/sculta-forest-story-2min.yml", "production/sculta/**"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: sculta-forest-story-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  story-film:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: production/sculta/package.json
+      - name: Install FFmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Generate Sculta bridge asset
+        run: |
+          npx --yes sculta-3d eval --strict --out production/sculta/jungle-cradle.glb --render production/sculta/sculta-studio.png production/sculta/jungle-cradle.sculta
+          test -s production/sculta/jungle-cradle.glb
+      - name: Install story renderer
+        working-directory: production/sculta
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          test -s jungle-cradle.glb
+      - name: Render 120-second silent character story
+        working-directory: production/sculta
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          node render.mjs
+          ffmpeg -y -framerate 12 -i frames/frame_%05d.png -c:v libx264 -preset veryfast -crf 19 -pix_fmt yuv420p -movflags +faststart Sculta_Forest_Story_120s.mp4
+          ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,r_frame_rate -of json Sculta_Forest_Story_120s.mp4 | tee story-metadata.json
+          ffmpeg -y -i Sculta_Forest_Story_120s.mp4 -vf "fps=1/6,scale=480:-1,tile=5x4" -frames:v 1 story-contact-sheet.jpg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sculta-Forest-Story-2min
+          path: |
+            production/sculta/Sculta_Forest_Story_120s.mp4
+            production/sculta/story-contact-sheet.jpg
+            production/sculta/story-metadata.json
+            production/sculta/sculta-studio.png
+          if-no-files-found: error
+          retention-days: 14
