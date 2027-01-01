@@ -40,11 +40,14 @@ from diffusers import ControlNetModel, StableDiffusionControlNetPipeline, EulerA
 torch.set_num_threads(2)
 model_id = "stable-diffusion-v1-5/stable-diffusion-v1-5"
 controlnet_id = "lllyasviel/control_v11p_sd15_canny"
-print("Loading SD1.5 with Canny ControlNet for explicit per-scene composition and character pose guides.")
+print("Loading SD1.5 with Canny ControlNet plus the official h94 IP-Adapter for character-reference conditioning.")
 controlnet = ControlNetModel.from_pretrained(controlnet_id, torch_dtype=torch.float32)
 pipe = StableDiffusionControlNetPipeline.from_pretrained(
     model_id, controlnet=controlnet, torch_dtype=torch.float32, safety_checker=None
 )
+pipe.load_ip_adapter("h94/IP-Adapter", subfolder="models", weight_name="ip-adapter_sd15.bin")
+pipe.set_ip_adapter_scale(0.70)
+print("Loaded IP-Adapter reference weights; scale=0.70")
 pipe.scheduler = EulerAncestralDiscreteScheduler.from_config(pipe.scheduler.config)
 pipe = pipe.to("cpu")
 pipe.enable_attention_slicing()
@@ -174,7 +177,7 @@ for index,(name,kind,scene_text) in enumerate(scenes):
     generator=torch.Generator(device="cpu").manual_seed(3107+index)
     start=time.time()
     result=pipe(
-        prompt=prompt, negative_prompt=negative_prompt, image=guide,
+        prompt=prompt, negative_prompt=negative_prompt, image=guide, ip_adapter_image=character,
         width=512,height=288,num_inference_steps=20,guidance_scale=8.0,
         controlnet_conditioning_scale=1.0, generator=generator
     )
@@ -192,12 +195,12 @@ sheet=Image.new("RGB",(660,400*len(tiles)),"#20242b")
 for i,tile in enumerate(tiles): sheet.paste(tile,(0,i*400))
 sheet.save(ROOT/"imagegen-contact-sheet.jpg",quality=94)
 (ROOT/"diagnostics.json").write_text(json.dumps({
-    "method":"Stable Diffusion 1.5 + Canny ControlNet composition guides",
+    "method":"Stable Diffusion 1.5 + Canny ControlNet + h94 IP-Adapter reference conditioning",
     "reference_pack_frames_found":len(frames),
     "character_reference_crop":"character-reference.png (from supplied 50-frame pack)",
-    "conditioning":"Per-scene hand-drawn Canny-style composition/pose maps + repeated character/style bible; no IP-Adapter identity lock",
+    "conditioning":"Per-scene hand-drawn Canny-style composition/pose maps + supplied character crop through h94 IP-Adapter; identity consistency must be visually evaluated",
     "output_count":len(files),"generation_resolution":"512x288","preview_resolution":"1280x720",
-    "steps":20,"guidance_scale":8.0,"controlnet":"lllyasviel/control_v11p_sd15_canny",
+    "steps":20,"guidance_scale":8.0,"ip_adapter":"h94/IP-Adapter/models/ip-adapter_sd15.bin","ip_adapter_scale":0.70,"controlnet":"lllyasviel/control_v11p_sd15_canny",
     "guides":[str(x) for x in sorted(guide_dir.glob("*.png"))],
     "images":[str(x) for x in files]
 },indent=2))
