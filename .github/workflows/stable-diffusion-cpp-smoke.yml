@@ -1,0 +1,31 @@
+name: stable-diffusion.cpp Windows CPU smoke test
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "local_sd_cpp/**"
+      - ".github/workflows/stable-diffusion-cpp-smoke.yml"
+
+jobs:
+  windows-cpu-smoke:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download pinned upstream CPU release
+        shell: pwsh
+        run: |
+          $url = "https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1352-400a530/sd-master-400a530-bin-win-cpu-x64.zip"
+          Invoke-WebRequest -Uri $url -OutFile "$env:RUNNER_TEMP\sd-cpp.zip"
+          $expected = "3e33a8c40f7527dcf2a9e0942f44df200529badc1ba7e747c3bc023dcd7e4be0"
+          $actual = (Get-FileHash "$env:RUNNER_TEMP\sd-cpp.zip" -Algorithm SHA256).Hash.ToLower()
+          if ($actual -ne $expected) { throw "SHA-256 mismatch: $actual" }
+      - name: Extract and verify executables
+        shell: pwsh
+        run: |
+          Expand-Archive "$env:RUNNER_TEMP\sd-cpp.zip" "$env:RUNNER_TEMP\sd-cpp" -Force
+          $server = Get-ChildItem "$env:RUNNER_TEMP\sd-cpp" -Filter "sd-server.exe" -Recurse | Select-Object -First 1
+          $cli = Get-ChildItem "$env:RUNNER_TEMP\sd-cpp" -Filter "sd-cli.exe" -Recurse | Select-Object -First 1
+          if (-not $server -or -not $cli) { throw "Expected sd-server.exe and sd-cli.exe were not found." }
+          & $cli.FullName --help
+          if ($LASTEXITCODE -ne 0) { throw "sd-cli --help failed." }
